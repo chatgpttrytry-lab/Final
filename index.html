@@ -1727,7 +1727,7 @@ body.dark .calc-qr-info .calc-qr-cash input::placeholder { color:#fff !important
 #my-finance-overlay .mf-field{min-width:0}.mf-field.full{grid-column:1/-1}.mf-field label{display:block;font-size:10px;font-weight:800;color:#64748b;margin:0 0 5px 2px}
 #my-finance-overlay .mf-field input,#my-finance-overlay .mf-field select,#my-finance-overlay .mf-field textarea{width:100%;min-width:0;border:1px solid #dce4ed;border-radius:9px;background:#fff;color:#172033;padding:10px;font-size:12px;outline:0}.mf-field textarea{min-height:66px;resize:vertical}
 #my-finance-overlay .mf-actions{display:flex;gap:7px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
-#my-finance-overlay .mf-modal{position:absolute;inset:0;background:#0f172a80;display:none;align-items:center;justify-content:center;padding:12px;z-index:4}
+#my-finance-overlay .mf-modal{position:absolute;inset:0;background:#0f172a80;display:none;align-items:center;justify-content:center;padding:12px;z-index:100}
 #my-finance-overlay .mf-modal.open{display:flex}.mf-modal-card{width:min(100%,520px);max-height:92%;overflow:auto;background:#fff;border-radius:17px;padding:16px;box-shadow:0 20px 70px #0004}.mf-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.mf-modal-head b{font-size:17px}.mf-modal-head button{border:0;background:#edf2f7;border-radius:9px;padding:7px 10px}
 #my-finance-overlay .mf-filter-chip{border:1px solid #dce4ed;background:#fff;color:#475569;border-radius:20px;padding:6px 10px;font-size:10px;font-weight:800}#my-finance-overlay .mf-filter-chip.active{background:#0b897d;color:#fff;border-color:#0b897d}
 #my-finance-overlay .mf-progress{height:8px;border-radius:20px;background:#e8edf2;overflow:hidden;margin-top:7px}.mf-progress i{display:block;height:100%;background:#10a38f;border-radius:20px}
@@ -15027,6 +15027,72 @@ document.addEventListener('keydown',function(event){
   </nav></aside><main class="mf-main" id="mf-main"></main></div>
   <div class="mf-modal" id="mf-modal" aria-hidden="true"><div class="mf-modal-card"><div class="mf-modal-head"><b id="mf-modal-title">Add Entry</b><button type="button" onclick="mfModalClose()">✕</button></div><div id="mf-modal-content"></div></div></div>
 </div>
+<style id="mf-android-keyboard-strip-fix">
+/* MY FINANCE only: mirror the Item Database Android keyboard field styling. */
+#my-finance-overlay input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="date"]):not([type="time"]),
+#my-finance-overlay textarea{
+  -webkit-user-modify:read-write-plaintext-only!important;
+  -webkit-appearance:none!important;
+  appearance:none!important;
+}
+#my-finance-overlay input::-webkit-search-cancel-button{
+  display:none!important;-webkit-appearance:none!important;appearance:none!important;
+}
+</style>
+<script id="mf-android-autofill-strip-fix-js">
+(function(){
+  function fixMyFinanceKeyboardFields(){
+    var root=document.getElementById('my-finance-overlay');
+    if(!root)return;
+    root.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="date"]):not([type="time"]),textarea').forEach(function(el){
+      if(el.tagName==='INPUT'){
+        if(el.type==='number'){
+          el.type='search';
+          el.setAttribute('inputmode','decimal');
+        }else if(el.type==='text'||el.type==='search'||!el.type){
+          if(el.type!=='search')el.type='search';
+          el.setAttribute('inputmode','search');
+        }
+      }else{
+        el.setAttribute('inputmode','text');
+      }
+      el.setAttribute('autocomplete','off');
+      el.setAttribute('autocorrect','off');
+      el.setAttribute('autocapitalize','off');
+      el.setAttribute('spellcheck','false');
+      el.setAttribute('enterkeyhint','none');
+      el.setAttribute('data-form-type','other');
+      el.setAttribute('data-lpignore','true');
+      el.setAttribute('data-1p-ignore','true');
+      el.setAttribute('data-bwignore','true');
+    });
+    root.querySelectorAll('form').forEach(function(form){form.setAttribute('autocomplete','off');});
+  }
+  function runSoon(){setTimeout(fixMyFinanceKeyboardFields,50);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fixMyFinanceKeyboardFields,{once:true});
+  else fixMyFinanceKeyboardFields();
+  document.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('#my-finance-overlay'))runSoon();
+  },true);
+  document.addEventListener('focusin',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('#my-finance-overlay'))runSoon();
+  },true);
+  var observed=null;
+  function attachObserver(){
+    var root=document.getElementById('my-finance-overlay');
+    if(root&&root!==observed&&window.MutationObserver){
+      observed=root;
+      new MutationObserver(runSoon).observe(root,{childList:true,subtree:true});
+      fixMyFinanceKeyboardFields();
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attachObserver,{once:true});
+  else attachObserver();
+  if(window.MutationObserver&&document.body){
+    new MutationObserver(attachObserver).observe(document.body,{childList:true,subtree:true});
+  }
+})();
+</script>
 <style id="mf-search-clear-controls">
 #my-finance-overlay #mf-main .mf-search-tools{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
 #my-finance-overlay #mf-main .mf-search-clear-wrap{position:relative;display:flex;align-items:center;min-width:0;flex:1 1 240px}
