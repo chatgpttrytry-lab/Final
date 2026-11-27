@@ -1688,6 +1688,96 @@ body.dark .calc-qr-info .calc-qr-cash input::placeholder { color:#fff !important
 .calc-qr-info .calc-qr-refund strong,
 .calc-qr-info .calc-qr-refund small { color:#fff !important; }
 </style>
+<style id="my-finance-isolated-style">
+.sa-my-finance-card{background:linear-gradient(135deg,#0b776b,#18b99b)!important;border-color:rgba(255,255,255,.22)!important}
+#my-finance-overlay{position:fixed;inset:0;z-index:2147483646;display:none;background:#f3f6fb;color:#172033;font-family:inherit;overflow:hidden}
+#my-finance-overlay.open{display:flex;flex-direction:column}
+#my-finance-overlay *{box-sizing:border-box}
+#my-finance-overlay .mf-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:linear-gradient(120deg,#10223c,#126c70);color:#fff}
+#my-finance-overlay .mf-brand{min-width:0}.mf-brand b{display:block;font-size:18px;font-weight:900}.mf-brand small{display:block;font-size:10px;opacity:.78;margin-top:2px}
+#my-finance-overlay .mf-head-actions{display:flex;gap:7px;align-items:center}
+#my-finance-overlay button,#my-finance-overlay input,#my-finance-overlay select,#my-finance-overlay textarea{font:inherit}
+#my-finance-overlay button{cursor:pointer}
+#my-finance-overlay .mf-head button{border:1px solid #ffffff35;border-radius:10px;background:#ffffff18;color:white;padding:9px 11px;font-weight:800}
+#my-finance-overlay .mf-layout{display:flex;flex:1;min-height:0;overflow:hidden}
+#my-finance-overlay .mf-side{width:205px;flex:none;background:#fff;border-right:1px solid #e2e8f0;padding:12px 9px;overflow:auto}
+#my-finance-overlay .mf-nav{display:flex;flex-direction:column;gap:5px}
+#my-finance-overlay .mf-nav button{width:100%;border:0;border-radius:10px;padding:11px 10px;text-align:left;background:transparent;color:#475569;font-size:12px;font-weight:800}
+#my-finance-overlay .mf-nav button.active{background:#e5f5f2;color:#087b70}
+#my-finance-overlay .mf-main{flex:1;min-width:0;overflow:auto;padding:16px;overscroll-behavior:contain}
+#my-finance-overlay .mf-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#my-finance-overlay .mf-title{font-size:21px;font-weight:900;color:#14243a}.mf-muted{color:#64748b;font-size:11px}
+#my-finance-overlay .mf-btn{border:0;border-radius:10px;background:#0b897d;color:#fff;padding:10px 13px;font-size:11px;font-weight:900}
+#my-finance-overlay .mf-btn.secondary{background:#e8eef5;color:#24344a}.mf-btn.danger{background:#fee2e2;color:#991b1b}
+#my-finance-overlay .mf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}
+#my-finance-overlay .mf-stat{background:#fff;border:1px solid #e4eaf1;border-radius:14px;padding:12px;min-width:0;box-shadow:0 4px 14px #1e293b08}
+#my-finance-overlay .mf-stat span{display:block;color:#64748b;font-size:10px;font-weight:800}.mf-stat b{display:block;margin-top:5px;font-size:19px;font-weight:900;color:#16243a;overflow-wrap:anywhere}.mf-stat small{font-size:9px;color:#94a3b8}
+#my-finance-overlay .mf-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#my-finance-overlay .mf-panel{background:#fff;border:1px solid #e4eaf1;border-radius:15px;padding:13px;min-width:0;margin-bottom:10px}
+#my-finance-overlay .mf-panel h3{font-size:13px;font-weight:900;margin:0 0 10px;color:#1e293b}
+#my-finance-overlay .mf-chart-wrap{display:flex;align-items:center;gap:12px;min-height:170px}
+#my-finance-overlay .mf-donut{width:148px;height:148px;flex:none;max-width:45%}.mf-legend{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1}
+#my-finance-overlay .mf-legend button{display:flex;align-items:center;gap:7px;border:0;background:transparent;text-align:left;color:#475569;font-size:10px;padding:2px;min-width:0}
+#my-finance-overlay .mf-dot{width:9px;height:9px;border-radius:50%;flex:none}.mf-legend b{margin-left:auto;color:#172033;white-space:nowrap}
+#my-finance-overlay .mf-table-wrap{overflow:auto;border:1px solid #e7edf3;border-radius:12px;background:#fff}
+#my-finance-overlay table{width:100%;border-collapse:collapse;min-width:520px;font-size:11px}#my-finance-overlay th{background:#f4f7fa;color:#64748b;text-align:left;font-size:9px;padding:10px;white-space:nowrap}#my-finance-overlay td{padding:10px;border-top:1px solid #edf1f5;color:#334155;vertical-align:middle}#my-finance-overlay td b{color:#172033}
+#my-finance-overlay .mf-pill{display:inline-block;padding:4px 7px;border-radius:20px;background:#e8f5f2;color:#087b70;font-size:9px;font-weight:900}.mf-empty{text-align:center;padding:25px 10px;color:#94a3b8;font-size:11px}
+#my-finance-overlay .mf-search{width:min(100%,340px);height:39px;border:1px solid #dce4ed;border-radius:10px;padding:0 11px;background:#fff;color:#172033;outline:0}
+#my-finance-overlay .mf-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#my-finance-overlay .mf-field{min-width:0}.mf-field.full{grid-column:1/-1}.mf-field label{display:block;font-size:10px;font-weight:800;color:#64748b;margin:0 0 5px 2px}
+#my-finance-overlay .mf-field input,#my-finance-overlay .mf-field select,#my-finance-overlay .mf-field textarea{width:100%;min-width:0;border:1px solid #dce4ed;border-radius:9px;background:#fff;color:#172033;padding:10px;font-size:12px;outline:0}.mf-field textarea{min-height:66px;resize:vertical}
+#my-finance-overlay .mf-actions{display:flex;gap:7px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+#my-finance-overlay .mf-modal{position:absolute;inset:0;background:#0f172a80;display:none;align-items:center;justify-content:center;padding:12px;z-index:4}
+#my-finance-overlay .mf-modal.open{display:flex}.mf-modal-card{width:min(100%,520px);max-height:92%;overflow:auto;background:#fff;border-radius:17px;padding:16px;box-shadow:0 20px 70px #0004}.mf-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.mf-modal-head b{font-size:17px}.mf-modal-head button{border:0;background:#edf2f7;border-radius:9px;padding:7px 10px}
+#my-finance-overlay .mf-filter-chip{border:1px solid #dce4ed;background:#fff;color:#475569;border-radius:20px;padding:6px 10px;font-size:10px;font-weight:800}#my-finance-overlay .mf-filter-chip.active{background:#0b897d;color:#fff;border-color:#0b897d}
+#my-finance-overlay .mf-progress{height:8px;border-radius:20px;background:#e8edf2;overflow:hidden;margin-top:7px}.mf-progress i{display:block;height:100%;background:#10a38f;border-radius:20px}
+@media(max-width:760px){#my-finance-overlay .mf-side{width:62px;padding:8px 5px}#my-finance-overlay .mf-nav button{font-size:0;text-align:center;padding:12px 2px}#my-finance-overlay .mf-nav button::first-letter{font-size:18px}#my-finance-overlay .mf-main{padding:10px}#my-finance-overlay .mf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#my-finance-overlay .mf-stat b{font-size:16px}#my-finance-overlay .mf-grid2{grid-template-columns:1fr}#my-finance-overlay .mf-title{font-size:18px}}
+@media(max-width:420px){#my-finance-overlay .mf-brand b{font-size:15px}#my-finance-overlay .mf-head{padding:10px}#my-finance-overlay .mf-head button{padding:8px;font-size:10px}#my-finance-overlay .mf-form-grid{grid-template-columns:1fr}#my-finance-overlay .mf-field.full{grid-column:auto}#my-finance-overlay .mf-chart-wrap{gap:6px}.mf-donut{width:125px;height:125px}}
+body.dark #my-finance-overlay{background:#0e1725;color:#e5edf7}body.dark #my-finance-overlay .mf-side,body.dark #my-finance-overlay .mf-panel,body.dark #my-finance-overlay .mf-stat,body.dark #my-finance-overlay .mf-table-wrap,body.dark #my-finance-overlay .mf-modal-card{background:#172334;border-color:#2a3a50;color:#e5edf7}body.dark #my-finance-overlay .mf-title,body.dark #my-finance-overlay .mf-stat b,body.dark #my-finance-overlay .mf-panel h3,body.dark #my-finance-overlay td b{color:#e5edf7}body.dark #my-finance-overlay td{color:#cbd5e1;border-color:#2a3a50}body.dark #my-finance-overlay th{background:#1e3045;color:#a9b9cc}body.dark #my-finance-overlay .mf-field input,body.dark #my-finance-overlay .mf-field select,body.dark #my-finance-overlay .mf-field textarea,body.dark #my-finance-overlay .mf-search{background:#0f1b2a;border-color:#35465b;color:#e5edf7}body.dark #my-finance-overlay .mf-nav button{color:#cbd5e1}body.dark #my-finance-overlay .mf-nav button.active{background:#164c4b;color:#7ce2d2}body.dark #my-finance-overlay .mf-btn.secondary{background:#2a3a50;color:#e5edf7}
+/* MY FINANCE ONLY: section identity colours */
+#my-finance-overlay #mf-nav button{border-left:3px solid transparent}
+#my-finance-overlay #mf-nav button[data-mf-page="dashboard"]{--mf-accent:#2563eb;--mf-soft:#dbeafe;--mf-ink:#1d4ed8}
+#my-finance-overlay #mf-nav button[data-mf-page="transactions"]{--mf-accent:#059669;--mf-soft:#d1fae5;--mf-ink:#047857}
+#my-finance-overlay #mf-nav button[data-mf-page="bills"]{--mf-accent:#ea580c;--mf-soft:#ffedd5;--mf-ink:#c2410c}
+#my-finance-overlay #mf-nav button[data-mf-page="insurance"]{--mf-accent:#9333ea;--mf-soft:#f3e8ff;--mf-ink:#7e22ce}
+#my-finance-overlay #mf-nav button[data-mf-page="investments"]{--mf-accent:#0891b2;--mf-soft:#cffafe;--mf-ink:#0e7490}
+#my-finance-overlay #mf-nav button[data-mf-page="goals"]{--mf-accent:#db2777;--mf-soft:#fce7f3;--mf-ink:#be185d}
+#my-finance-overlay #mf-nav button[data-mf-page="reports"]{--mf-accent:#7c3aed;--mf-soft:#ede9fe;--mf-ink:#6d28d9}
+#my-finance-overlay #mf-nav button[data-mf-page="settings"]{--mf-accent:#475569;--mf-soft:#e2e8f0;--mf-ink:#334155}
+#my-finance-overlay #mf-nav button.active{border-left-color:var(--mf-accent);background:var(--mf-soft);color:var(--mf-ink)}
+#my-finance-overlay #mf-main[data-page="dashboard"]{--mf-page-accent:#2563eb}
+#my-finance-overlay #mf-main[data-page="transactions"]{--mf-page-accent:#059669}
+#my-finance-overlay #mf-main[data-page="bills"]{--mf-page-accent:#ea580c}
+#my-finance-overlay #mf-main[data-page="insurance"]{--mf-page-accent:#9333ea}
+#my-finance-overlay #mf-main[data-page="investments"]{--mf-page-accent:#0891b2}
+#my-finance-overlay #mf-main[data-page="goals"]{--mf-page-accent:#db2777}
+#my-finance-overlay #mf-main[data-page="reports"]{--mf-page-accent:#7c3aed}
+#my-finance-overlay #mf-main[data-page="settings"]{--mf-page-accent:#475569}
+#my-finance-overlay #mf-main[data-page="search"]{--mf-page-accent:#64748b}
+#my-finance-overlay #mf-main[data-page] .mf-title{color:var(--mf-page-accent)}
+#my-finance-overlay #mf-main[data-page] .mf-panel,
+#my-finance-overlay #mf-main[data-page] .mf-stat{border-top:3px solid var(--mf-page-accent)}
+/* Payment status colours: readable text plus tinted background */
+#my-finance-overlay .mf-pill.mf-status-paid{background:#dcfce7;color:#166534;border:1px solid #86efac}
+#my-finance-overlay .mf-pill.mf-status-due{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+#my-finance-overlay .mf-pill.mf-status-overdue{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+#my-finance-overlay .mf-pill.mf-status-pending{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+/* Matching dark-mode tints; retain high text contrast */
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="dashboard"]{--mf-soft:#172f55;--mf-ink:#93c5fd}
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="transactions"]{--mf-soft:#123d36;--mf-ink:#6ee7b7}
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="bills"]{--mf-soft:#4a2b18;--mf-ink:#fdba74}
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="insurance"]{--mf-soft:#39204f;--mf-ink:#d8b4fe}
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="investments"]{--mf-soft:#123b49;--mf-ink:#67e8f9}
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="goals"]{--mf-soft:#4b2038;--mf-ink:#f9a8d4}
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="reports"]{--mf-soft:#30204f;--mf-ink:#c4b5fd}
+body.dark #my-finance-overlay #mf-nav button[data-mf-page="settings"]{--mf-soft:#293647;--mf-ink:#cbd5e1}
+body.dark #my-finance-overlay .mf-pill.mf-status-paid{background:#123d2b;color:#86efac;border-color:#166534}
+body.dark #my-finance-overlay .mf-pill.mf-status-due{background:#493714;color:#fde68a;border-color:#a16207}
+body.dark #my-finance-overlay .mf-pill.mf-status-overdue{background:#4b2027;color:#fca5a5;border-color:#991b1b}
+body.dark #my-finance-overlay .mf-pill.mf-status-pending{background:#172f55;color:#bfdbfe;border-color:#1d4ed8}
+
+body.dark #my-finance-overlay .mf-legend b{color:#e5edf7}
+</style>
 </head>
 <body class="home-mode">
 <!-- COUPON VOUCHER MOVED TO HOME SCREEN AS TOP-LEVEL WINDOW; EXISTING DESIGN/PRINT LOGIC REUSED -->
@@ -1955,6 +2045,7 @@ div>
       <button class="sa-card sa-card-11" onclick="openPartyLedger()"><span class="sa-num">11</span><span class="sa-icon">👤</span><span><b class="sa-card-title">Party Ledger</b><small class="sa-card-sub">Customers • Due • Payment ledger</small></span><span class="sa-arrow">›</span></button>
       <button class="sa-card sa-card-12" onclick="saLaunch('invoice-history')"><span class="sa-num">12</span><span class="sa-icon">🗂️</span><span><b class="sa-card-title">Invoice History</b><small class="sa-card-sub">Calculator &amp; POS invoice records</small></span><span class="sa-arrow">›</span></button>
       <button class="sa-card sa-card-13" onclick="saLaunch('coupon-voucher')"><span class="sa-num">13</span><span class="sa-icon">🎟️</span><span><b class="sa-card-title">Coupon Voucher</b><small class="sa-card-sub">Design • Preview • Print coupon voucher</small></span><span class="sa-arrow">›</span></button>
+      <button class="sa-card sa-my-finance-card" type="button" onclick="myFinanceOpen()" aria-label="Open separate My Finance module"><span class="sa-icon">💰</span><span><b class="sa-card-title">MY FINANCE</b><small class="sa-card-sub">Personal • Bills • LIC • SIP • Investments</small></span><span class="sa-arrow">›</span></button>
     </section>
     <div class="sa-home-footer">SATRUGHAN ANNAPURNA POS • Main Menu</div>
   </main>
@@ -14929,6 +15020,327 @@ document.addEventListener('keydown',function(event){
 }
 #coupon-voucher-overlay .cv2-line-actions .cv-mini:active{filter:brightness(.9)!important}
 </style>
+<div id="my-finance-overlay" aria-label="MY FINANCE separate module" aria-hidden="true">
+  <header class="mf-head"><div class="mf-brand"><b>💰 MY FINANCE</b><small>Independent personal • business • investment records</small></div><div class="mf-head-actions"><button type="button" onclick="myFinanceAddOpen()">＋ Add Entry</button><button type="button" onclick="myFinanceClose()" aria-label="Close MY FINANCE">✕</button></div></header>
+  <div class="mf-layout"><aside class="mf-side"><nav class="mf-nav" id="mf-nav">
+    <button class="active" data-mf-page="dashboard">🏠 Dashboard</button><button data-mf-page="transactions">🧾 Transactions</button><button data-mf-page="bills">📅 Bills &amp; SIP Due</button><button data-mf-page="insurance">🛡️ Insurance &amp; LIC</button><button data-mf-page="investments">📈 Investments</button><button data-mf-page="goals">🎯 Goals &amp; Budget</button><button data-mf-page="reports">📊 Analytics</button><button data-mf-page="settings">⚙️ Settings</button>
+  </nav></aside><main class="mf-main" id="mf-main"></main></div>
+  <div class="mf-modal" id="mf-modal" aria-hidden="true"><div class="mf-modal-card"><div class="mf-modal-head"><b id="mf-modal-title">Add Entry</b><button type="button" onclick="mfModalClose()">✕</button></div><div id="mf-modal-content"></div></div></div>
+</div>
+<style id="mf-search-clear-controls">
+#my-finance-overlay #mf-main .mf-search-tools{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+#my-finance-overlay #mf-main .mf-search-clear-wrap{position:relative;display:flex;align-items:center;min-width:0;flex:1 1 240px}
+#my-finance-overlay #mf-main .mf-search-clear-wrap input.mf-search{width:100%;min-width:0;padding-right:42px}
+#my-finance-overlay #mf-main .mf-search-clear-btn{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:1px solid var(--border,#cbd5e1);border-radius:50%;background:var(--surface,#fff);color:var(--text,#334155);font-size:15px;font-weight:800;display:grid;place-items:center;cursor:pointer;z-index:20;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#my-finance-overlay #mf-main .mf-search-clear-btn:active{transform:translateY(-50%) scale(.94)}
+#my-finance-overlay #mf-main .mf-global-search-wrap{max-width:430px;flex:1 1 280px}
+body.dark #my-finance-overlay #mf-main .mf-search-clear-btn{background:#243247;border-color:#52627a;color:#f8fafc}
+</style>
+<style id="mf-insurance-lic-improvements">
+/* Insurance & LIC only: larger policy identity text and high-contrast day/night presentation. */
+#my-finance-overlay #mf-main[data-page="insurance"]{width:100%;max-width:none}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-top{display:grid;gap:12px;margin-bottom:14px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat{min-width:0;padding:13px;border:1px solid var(--border,#e2e8f0);border-radius:14px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:5px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat span{font-size:11px;font-weight:900;letter-spacing:.35px;color:var(--muted,#64748b)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat b{font-size:clamp(18px,2.4vw,23px);line-height:1.25;overflow-wrap:anywhere;color:var(--text,#0f172a)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat small{font-size:12px;color:var(--muted,#64748b)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;width:100%}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy{min-width:0;width:100%;padding:16px;background:var(--surface,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e2e8f0)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-identity{min-width:0;flex:1}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-head h3{margin:6px 0 10px;font-size:19px;line-height:1.3;overflow-wrap:anywhere;color:var(--text,#0f172a)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-type{display:inline-flex;padding:5px 9px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:11px;font-weight:900}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row,
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:7px;min-width:0}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-meta-label{flex:0 0 145px;font-size:11px;font-weight:900;letter-spacing:.35px;color:var(--muted,#64748b)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row strong,
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row strong{font-size:15px;line-height:1.45;font-weight:800;overflow-wrap:anywhere;color:var(--text,#0f172a)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due{flex:none;padding:6px 9px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:11px;font-weight:900}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due.overdue{background:#fee2e2;color:#991b1b}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due.today{background:#ffedd5;color:#9a3412}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due.soon{background:#fef3c7;color:#92400e}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium{display:flex;align-items:baseline;gap:7px;margin:13px 0;padding:12px;border-radius:11px;background:var(--surface2,#f8fafc);color:var(--text,#0f172a)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium b{font-size:23px;color:var(--text,#0f172a)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium span{font-size:13px;color:var(--muted,#64748b)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details small{font-size:11px;font-weight:900;letter-spacing:.35px;color:var(--muted,#64748b)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details b{font-size:14px;line-height:1.4;overflow-wrap:anywhere;color:var(--text,#0f172a)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-nominee{margin-top:12px;padding-top:10px;border-top:1px solid var(--border,#e2e8f0);font-size:13px;line-height:1.5;color:var(--muted,#64748b)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-nominee b{color:var(--text,#0f172a)}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+#my-finance-overlay #mf-modal .mf-ins-form-section{margin:0 0 15px;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:12px}
+#my-finance-overlay #mf-modal .mf-ins-form-section>b{display:block;margin-bottom:10px;font-size:12px;letter-spacing:.35px;color:var(--text,#334155)}
+/* Dark mode: explicitly override inherited muted/dark text only inside Insurance & LIC. */
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy{background:#141f30!important;border-color:#34445b!important;color:#f4f7fb!important}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat span,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat small,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-meta-label,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details small,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium span,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-nominee{color:#bdc9da!important}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stat b,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-head h3,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row strong,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row strong,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details b,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium b,
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-nominee b{color:#f8fafc!important}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium{background:#243247!important}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-type{background:#392653;color:#e9d5ff}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due{background:#123a52;color:#bae6fd}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due.overdue{background:#4a2028;color:#fecaca}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due.today{background:#4a2b16;color:#fed7aa}
+body.dark #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due.soon{background:#493914;color:#fde68a}
+body.dark #my-finance-overlay #mf-modal .mf-ins-form-section{border-color:#34445b}
+body.dark #my-finance-overlay #mf-modal .mf-ins-form-section>b{color:#e2e8f0}
+@media(max-width:760px){
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-grid{grid-template-columns:1fr}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy{padding:13px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-meta-label{flex-basis:100%}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row,
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row{gap:2px;flex-direction:column}
+}
+
+/* Insurance & LIC only: compact policy cards; preserve every field and action. */
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-grid{gap:8px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy{padding:10px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-head{gap:8px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-head h3{margin:3px 0 6px;font-size:17px;line-height:1.2}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-type{padding:3px 7px;font-size:10px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:4px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-identity h3{grid-column:1/-1}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-identity .mf-ins-type{grid-column:1/-1;justify-self:start}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row,
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row{margin:0;gap:6px;flex-wrap:nowrap;align-items:baseline}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-meta-label{flex:0 0 auto;font-size:9px;letter-spacing:.2px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row strong,
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row strong{font-size:13px;line-height:1.25}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-due{padding:4px 7px;font-size:10px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium{margin:7px 0;padding:7px 10px;gap:6px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium b{font-size:19px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium span{font-size:11px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 12px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details>div{gap:2px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details small{font-size:9px;letter-spacing:.2px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details b{font-size:12px;line-height:1.25}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-nominee{margin-top:7px;padding-top:6px;font-size:11px;line-height:1.3}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-actions{gap:6px;margin-top:7px}
+#my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-card-actions .mf-filter-chip{padding:5px 8px;font-size:10px}
+@media(max-width:760px){
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-identity{column-gap:10px}
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row,
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row{flex-direction:column;gap:1px;align-items:flex-start}
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-meta-label{flex-basis:auto}
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+}
+@media(max-width:420px){
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy{padding:9px}
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-identity{column-gap:8px}
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-company-row strong,
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-policy-row strong{font-size:12px}
+  #my-finance-overlay #mf-main[data-page="insurance"] .mf-ins-premium b{font-size:18px}
+}
+</style>
+<script id="my-finance-isolated-module">
+(function(){
+'use strict';
+// Strict isolation: this module reads/writes ONLY this single namespaced key.
+const MF_KEY='sa_my_finance_v1';
+const DEFAULT_CATS={income:['Daily Sale','Other Income','Salary','Business Income'],expense:['Food & Grocery','Electricity Bill','Gas / LPG','Water Bill','Mobile & Internet','Rent','Medical','Travel','Shopping','Education','Family','Entertainment','Other Expense'],purchase:['Daily Purchase','Stock Purchase'],investment:['Share Market','Monthly SIP','Mutual Fund','FD / RD','Gold','PPF / EPF','Other Investment'],saving:['Savings','Emergency Fund'],loan:['Loan / EMI','Money Lent','Money Borrowed']};
+const COLORS=['#0f9d8b','#4779e5','#f0a43b','#9b6be0','#e16b83','#32a3ce','#8aa63c','#d17c45','#68778d','#c65bc2'];
+let page='dashboard', searchText='', globalSearchText='', filterCategory='', filterType='all', editId=null, dashboardMonth='', editBillId=null, editPolicyId=null;
+let data=load();
+function blank(){return {version:2,currency:'₹',transactions:[],bills:[],policies:[],investments:[],goals:[],budgets:[],categories:JSON.parse(JSON.stringify(DEFAULT_CATS))};}
+function load(){try{const x=JSON.parse(localStorage.getItem(MF_KEY)||'null');if(!x||typeof x!=='object')return blank();const d={...blank(),...x,version:2};for(const k of ['transactions','bills','policies','investments','goals','budgets'])if(!Array.isArray(d[k]))d[k]=[];d.categories={...DEFAULT_CATS,...(d.categories||{})};return d;}catch(e){return blank();}}
+function save(){try{localStorage.setItem(MF_KEY,JSON.stringify(data));return true;}catch(e){alert('MY FINANCE save failed. Please export/backup your data and free device storage.');return false;}}
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>{const v=Number(n)||0;try{return data.currency+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}catch(e){return data.currency+v.toFixed(2);}};
+const today=()=>new Date().toISOString().slice(0,10);
+const sum=(arr,fn)=>arr.reduce((a,x)=>a+(Number(fn(x))||0),0);
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function monthKey(d){return String(d||'').slice(0,7)}
+function nav(){document.querySelectorAll('#mf-nav button').forEach(b=>b.classList.toggle('active',b.dataset.mfPage===page));}
+function go(p,keepFilter=false){page=p;if(!keepFilter)filterCategory='';render();nav();}
+function txTypeLabel(t){return ({income:'Income / Sale',expense:'Expense',purchase:'Purchase',investment:'Investment',saving:'Saving',loan:'Loan'})[t]||t;}
+function addBtn(label,fn,cls=''){return `<button class="mf-btn ${cls}" type="button" onclick="${fn}">${label}</button>`;}
+function panel(title,body){return `<section class="mf-panel"><h3>${title}</h3>${body}</section>`;}
+function stat(label,value,sub=''){return `<div class="mf-stat"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;}
+function transactionsFiltered(){return data.transactions.filter(t=>{const q=searchText.toLowerCase();const matchQ=!q||[t.type,t.category,t.note,t.mode,t.amount,t.date,t.scope].join(' ').toLowerCase().includes(q);return matchQ&&(!filterCategory||t.category===filterCategory)&& (filterType==='all'||t.type===filterType);}).sort((a,b)=>(b.date||'').localeCompare(a.date||''));}
+function tableTransactions(rows){if(!rows.length)return '<div class="mf-empty">No records yet. Tap “Add Entry” to start.</div>';return `<div class="mf-table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Details</th><th>Amount</th><th></th></tr></thead><tbody>${rows.slice(0,100).map(t=>`<tr><td>${esc(t.date)}</td><td><span class="mf-pill">${esc(txTypeLabel(t.type))}</span></td><td>${esc(t.category)}</td><td>${esc(t.note||t.mode||'—')}</td><td><b>${money(t.amount)}</b></td><td><button class="mf-filter-chip" onclick="mfEditTransaction('${esc(t.id)}')">Edit</button> <button class="mf-filter-chip" onclick="mfDelete('transactions','${esc(t.id)}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;}
+function donut(items){const total=sum(items,x=>x.value);if(!total)return `<svg class="mf-donut" viewBox="0 0 160 160"><circle cx="80" cy="80" r="55" fill="none" stroke="#e8edf2" stroke-width="24"/><text x="80" y="77" text-anchor="middle" font-size="12" fill="#64748b">No data</text><text x="80" y="93" text-anchor="middle" font-size="9" fill="#94a3b8">yet</text></svg>`;
+ let angle=-Math.PI/2;const paths=items.map((it,i)=>{const a=it.value/total*Math.PI*2;const end=angle+a;const r=55,large=a>Math.PI?1:0;const x1=80+r*Math.cos(angle),y1=80+r*Math.sin(angle),x2=80+r*Math.cos(end),y2=80+r*Math.sin(end);const d=`M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;const p=`<path d="${d}" fill="none" stroke="${COLORS[i%COLORS.length]}" stroke-width="24" stroke-linecap="butt" style="cursor:pointer" onclick="mfFilterCategory('${esc(it.name).replace(/'/g,'\\\'')}')"><title>${esc(it.name)}: ${money(it.value)}</title></path>`;angle=end;return p;}).join('');return `<svg class="mf-donut" viewBox="0 0 160 160" role="img" aria-label="Interactive category chart">${paths}<text x="80" y="76" text-anchor="middle" font-size="10" fill="currentColor">TOTAL</text><text x="80" y="94" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">${esc(money(total))}</text></svg>`;}
+function chart(items){if(!items.length)return '<div class="mf-empty">No chart data yet.</div>';return `<div class="mf-chart-wrap">${donut(items)}<div class="mf-legend">${items.map((x,i)=>`<button type="button" onclick="mfFilterCategory('${esc(x.name).replace(/'/g,'\\\'')}')"><i class="mf-dot" style="background:${COLORS[i%COLORS.length]}"></i><span>${esc(x.name)}</span><b>${money(x.value)}</b></button>`).join('')}</div></div>`;}
+function dashboard(){const selected=dashboardMonth||monthKey(today());const monthRows=data.transactions.filter(t=>monthKey(t.date)===selected);const income=sum(monthRows.filter(t=>t.type==='income'),t=>t.amount),expense=sum(monthRows.filter(t=>t.type==='expense'||t.type==='purchase'),t=>t.amount),invest=sum(data.investments,t=>t.amount),current=sum(data.investments,t=>t.currentValue??t.amount),net=income-expense;
+ const todayRows=data.transactions.filter(t=>t.date===today());const dailySale=sum(todayRows.filter(t=>t.type==='income'&&(/sale/i.test(t.category||'')||/sale/i.test(t.note||''))),t=>t.amount),dailyExpense=sum(todayRows.filter(t=>t.type==='expense'),t=>t.amount),dailyPurchase=sum(todayRows.filter(t=>t.type==='purchase'),t=>t.amount),pendingBills=sum(data.bills.filter(b=>!b.paid),b=>b.amount);
+ const exCats={};monthRows.filter(t=>t.type==='expense'||t.type==='purchase').forEach(t=>exCats[t.category]=(exCats[t.category]||0)+Number(t.amount||0));const items=Object.entries(exCats).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value).slice(0,8);
+ const due=data.bills.filter(b=>!b.paid).sort((a,b)=>(a.due||'').localeCompare(b.due||'')).slice(0,4);
+ return `<div class="mf-topline"><div><div class="mf-title">Finance Dashboard</div><div class="mf-muted">Your independent money overview • ${esc(today())}</div></div>${addBtn('＋ Add Entry','myFinanceAddOpen()')}</div><div class="mf-panel" style="margin-bottom:10px"><label class="mf-muted" for="mf-dashboard-month">Monthly overview</label><input class="mf-search" id="mf-dashboard-month" type="month" value="${esc(selected)}" onchange="mfDashboardMonth(this.value)" style="width:auto;max-width:100%;margin-top:6px"></div><div class="mf-stats">${stat('Monthly Income',money(income),selected)}${stat('Monthly Expense',money(expense),'Expenses + purchases')}${stat('Monthly Net Cash Flow',money(net),'Income minus expense')}${stat('Investment Value',money(current),'Invested '+money(invest))}${stat('Today Sale',money(dailySale),'Sale-related income today')}${stat('Today Expense',money(dailyExpense),'Today • Expense entries')}${stat('Today Purchase',money(dailyPurchase),'Today • Purchase entries')}${stat('Pending Bills',money(pendingBills),'Unpaid bills / premiums / SIPs')}</div><div class="mf-grid2">${panel('Expense Categories • '+selected+' • Tap a chart segment',chart(items))}${panel('Upcoming Bills & Payments',due.length?`<div>${due.map(b=>{const status=b.due&&b.due<today()?'Overdue':b.due===today()?'Due today':'Upcoming';return `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #edf1f5"><span><b>${esc(b.name)}</b><small class="mf-muted" style="display:block">${status} • ${esc(b.due||'—')}</small></span><b>${money(b.amount)}</b></div>`}).join('')}</div>`:'<div class="mf-empty">No unpaid bills recorded.</div>')}</div>${panel('Recent Transactions',tableTransactions(data.transactions.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6)))}`;}
+function transactionsPage(){const rows=transactionsFiltered();return `<div class="mf-topline"><div><div class="mf-title">Transactions</div><div class="mf-muted">Search all your saved finance entries</div></div>${addBtn('＋ Add Entry','myFinanceAddOpen()')}</div><div class="mf-search-tools"><div class="mf-search-clear-wrap"><input class="mf-search" id="mf-search" placeholder="Search amount, date, category, note…" value="${esc(searchText)}" oninput="mfSearch(this.value)"><button type="button" class="mf-search-clear-btn" onclick="mfClearSearch('transactions')" aria-label="Clear transaction search" title="Clear search">✕</button></div><select class="mf-search" style="width:auto" onchange="mfSetType(this.value)"><option value="all">All Types</option>${['income','expense','purchase','investment','saving','loan'].map(t=>`<option value="${t}" ${filterType===t?'selected':''}>${txTypeLabel(t)}</option>`).join('')}</select></div>${filterCategory?`<div style="margin-bottom:8px">Filtered: <b>${esc(filterCategory)}</b> <button class="mf-filter-chip" onclick="mfClearFilter()">Clear</button></div>`:''}${tableTransactions(rows)}`;}
+function billsPage(){return `<div class="mf-topline"><div><div class="mf-title">Bills & Payments</div><div class="mf-muted">Electricity • LPG • Food • Rent • SIP • EMI • recurring dues</div></div>${addBtn('＋ Add Bill','mfBillOpen()')}</div>${data.bills.length?`<div class="mf-table-wrap"><table><thead><tr><th>Bill / Payment</th><th>Amount</th><th>Frequency</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${data.bills.map(b=>`<tr><td><b>${esc(b.name)}</b><br><small>${esc(b.category||'Bill')}</small></td><td>${money(b.amount)}</td><td>${esc(b.frequency||'Once')}</td><td>${esc(b.due||'—')}</td><td><span class="mf-pill ${b.paid?'mf-status-paid':(b.due&&b.due<today()?'mf-status-overdue':b.due===today()?'mf-status-due':'mf-status-pending')}">${b.paid?'Paid':(b.due&&b.due<today()?'Overdue':b.due===today()?'Due Today':'Upcoming')}</span></td><td><button class="mf-filter-chip" onclick="mfBillEdit('${esc(b.id)}')">Edit</button> ${b.paid&&b.frequency&&b.frequency!=='Once'?`<button class="mf-filter-chip" onclick="mfBillNext('${esc(b.id)}')">Next Due</button>`:''} <button class="mf-filter-chip" onclick="mfTogglePaid('${esc(b.id)}')">${b.paid?'Undo':'Mark Paid'}</button> <button class="mf-filter-chip" onclick="mfDelete('bills','${esc(b.id)}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="mf-empty">No bills saved. Add electricity, gas, mobile, rent, LIC, SIP or EMI due dates.</div>'}`;}
+function insurancePage(){
+const policies=data.policies||[];
+const annualFactor={Monthly:12,Quarterly:4,'Half-yearly':2,Yearly:1};
+const annual=sum(policies,p=>(Number(p.premium)||0)*(annualFactor[p.frequency]||1));
+const upcoming=policies.filter(p=>p.nextDue&&p.nextDue>=today()&&p.nextDue<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)).length;
+const overdue=policies.filter(p=>p.nextDue&&p.nextDue<today()).length;
+const maturity=policies.filter(p=>p.maturity&&p.maturity>=today()&&p.maturity<=new Date(Date.now()+365*86400000).toISOString().slice(0,10)).length;
+return `<div class="mf-ins-top">
+<div class="mf-topline"><div><div class="mf-title">Insurance & LIC</div><div class="mf-muted">Your policy portfolio • premiums • coverage • maturity • nominee</div></div>${addBtn('＋ Add Policy','mfPolicyOpen()')}</div>
+<div class="mf-ins-stats">
+<div class="mf-ins-stat"><span>📄 TOTAL POLICIES</span><b>${policies.length}</b><small>All saved policies</small></div>
+<div class="mf-ins-stat"><span>💰 YEARLY PREMIUM</span><b>${money(annual)}</b><small>Estimated from frequency</small></div>
+<div class="mf-ins-stat"><span>⏰ DUE IN 30 DAYS</span><b>${upcoming}</b><small>${overdue} overdue</small></div>
+<div class="mf-ins-stat"><span>🎯 MATURITY IN 1 YEAR</span><b>${maturity}</b><small>Based on maturity date</small></div>
+</div></div>
+${policies.length?`<div class="mf-ins-policy-grid">${policies.map(p=>{
+const dueState=!p.nextDue?'No due date':p.nextDue<today()?'Overdue':p.nextDue===today()?'Due today':p.nextDue<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'Due soon':'Upcoming';
+const dueClass=dueState==='Overdue'?'overdue':dueState==='Due today'?'today':dueState==='Due soon'?'soon':'';
+return `<article class="mf-panel mf-ins-policy">
+<div class="mf-ins-card-head"><div class="mf-ins-identity"><span class="mf-ins-type">${esc(p.type||'Insurance')}</span><h3>${esc(p.name)}</h3><div class="mf-ins-company-row"><span class="mf-ins-meta-label">COMPANY / INSURER</span><strong>${esc(p.company||'Not added')}</strong></div><div class="mf-ins-policy-row"><span class="mf-ins-meta-label">POLICY NUMBER</span><strong>${esc(p.policyNo||'Not added')}</strong></div></div><span class="mf-ins-due ${dueClass}">${dueState}</span></div>
+<div class="mf-ins-premium"><b>${money(p.premium)}</b><span>/ ${esc(p.frequency||'—')}</span></div>
+<div class="mf-ins-details">
+<div><small>SUM ASSURED</small><b>${p.sumAssured?money(p.sumAssured):'—'}</b></div>
+<div><small>NEXT PREMIUM</small><b>${esc(p.nextDue||'Not set')}</b></div>
+<div><small>MATURITY DATE</small><b>${esc(p.maturity||'Not set')}</b></div>
+<div><small>MATURITY VALUE</small><b>${p.maturityAmount?money(p.maturityAmount):'—'}</b></div>
+</div>
+${(p.nominee||p.nomineePhone)?`<div class="mf-ins-nominee">👤 Nominee: <b>${esc(p.nominee||'Not added')}</b>${p.nomineePhone?` · ${esc(p.nomineePhone)}`:''}</div>`:''}
+<div class="mf-ins-card-actions"><button type="button" class="mf-filter-chip" onclick="mfPolicyEdit('${esc(p.id)}')">✏️ Edit Policy</button><button type="button" class="mf-filter-chip" onclick="mfDelete('policies','${esc(p.id)}')">Delete</button></div>
+</article>`}).join('')}</div>`:'<div class="mf-empty">No policies added yet. Add LIC, life, health or vehicle insurance to track premiums, coverage, nominee and maturity details.</div>'}`;
+}
+function investmentsPage(){return `<div class="mf-topline"><div><div class="mf-title">Investments</div><div class="mf-muted">Shares • Mutual Funds • Monthly SIP • FD/RD • Gold • PPF/EPF</div></div>${addBtn('＋ Add Investment','mfInvestmentOpen()')}</div><div class="mf-stats">${stat('Total Invested',money(sum(data.investments,x=>x.amount)))}${stat('Current Value',money(sum(data.investments,x=>x.currentValue??x.amount)))}${stat('Unrealised Gain / Loss',money(sum(data.investments,x=>(x.currentValue??x.amount)-x.amount))) }${stat('Active Records',String(data.investments.length))}</div>${data.investments.length?`<div class="mf-table-wrap"><table><thead><tr><th>Investment</th><th>Type</th><th>Frequency</th><th>Invested</th><th>Current Value</th><th>Gain / Loss</th><th></th></tr></thead><tbody>${data.investments.map(x=>`<tr><td><b>${esc(x.name)}</b><br><small>${esc(x.date||'')}${x.valueUpdatedAt?' • Value updated '+esc(String(x.valueUpdatedAt).slice(0,10)):''}</small></td><td>${esc(x.type)}</td><td>${esc(x.frequency||'One-time')}</td><td>${money(x.amount)}</td><td>${money(x.currentValue??x.amount)}</td><td>${money((x.currentValue??x.amount)-x.amount)}<br><small>${Number(x.amount)>0?(((Number(x.currentValue??x.amount)-Number(x.amount))/Number(x.amount))*100).toFixed(2)+'%':'—'}</small></td><td><button class="mf-filter-chip" onclick="mfUpdateInvestment('${esc(x.id)}')">Update Value</button> <button class="mf-filter-chip" onclick="mfDelete('investments','${esc(x.id)}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="mf-empty">No investments saved. Add your shares, mutual funds, SIPs or other assets.</div>'}`;}
+function goalsPage(){const budget=data.budgets.find(b=>b.month===monthKey(today()))||data.budgets[0]||{amount:0,month:monthKey(today())};const budgetMonth=budget.month||monthKey(today());const actual=sum(data.transactions.filter(t=>monthKey(t.date)===budgetMonth&&(t.type==='expense'||t.type==='purchase')),t=>t.amount);const limit=Number(budget.amount)||0;const spentPct=limit>0?Math.min(100,Math.round(actual/limit*100)):0;const remaining=limit-actual;
+ return `<div class="mf-topline"><div><div class="mf-title">Goals & Budget</div><div class="mf-muted">Track savings targets and spending limits</div></div>${addBtn('＋ Add Goal','mfGoalOpen()')}</div>${data.goals.length?`<div class="mf-grid2">${data.goals.map(g=>{const pct=Math.min(100,Math.round((Number(g.current||0)/Math.max(1,Number(g.target||0)))*100));return `<div class="mf-panel"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(g.name)}</h3><div><button class="mf-filter-chip" onclick="mfUpdateGoal('${esc(g.id)}')">Update</button> <button class="mf-filter-chip" onclick="mfDelete('goals','${esc(g.id)}')">Delete</button></div></div><b>${money(g.current||0)} / ${money(g.target)}</b><div class="mf-progress"><i style="width:${pct}%"></i></div><small class="mf-muted">${pct}% complete • Target date ${esc(g.date||'—')}</small></div>`}).join('')}</div>`:'<div class="mf-empty">No goals yet. Add a savings or purchase goal.</div>'}<div class="mf-panel"><h3>Monthly Budget</h3><div class="mf-form-grid"><div class="mf-field"><label>Monthly expense limit (₹)</label><input id="mf-budget-amount" type="number" min="0" step="0.01" value="${esc(budget.amount||'')}"></div><div class="mf-field"><label>Budget month</label><input id="mf-budget-month" type="month" value="${esc(budgetMonth)}"></div><div class="mf-field" style="align-self:end">${addBtn('Save Budget','mfSaveBudget()')}</div></div><div class="mf-stats" style="margin-top:10px">${stat('Budget',money(limit),budgetMonth)}${stat('Actual Expense',money(actual),'Expenses + purchases')}${stat(remaining>=0?'Remaining':'Over Budget',money(Math.abs(remaining)),spentPct+'% used')}</div><div class="mf-progress"><i style="width:${spentPct}%;background:${spentPct>=100?'#dc2626':''}"></i></div><div class="mf-muted" style="margin-top:8px">Actual includes MY FINANCE expense and purchase entries for the selected budget month only. POS records remain separate.</div></div>`;}
+function reportsPage(){const byMonth={};data.transactions.forEach(t=>{const k=monthKey(t.date);if(!k)return;byMonth[k]??={income:0,out:0};if(t.type==='income')byMonth[k].income+=Number(t.amount||0);if(['expense','purchase'].includes(t.type))byMonth[k].out+=Number(t.amount||0)});const rows=Object.entries(byMonth).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);return `<div class="mf-topline"><div><div class="mf-title">Analytics & Reports</div><div class="mf-muted">Monthly cash flow and category summaries</div></div><div>${addBtn('Export Transactions CSV','mfExportCSV()','secondary')} ${addBtn('Export All Finance CSV','mfExportAllCSV()','secondary')} ${addBtn('Backup JSON','mfExportJSON()')}</div></div>${panel('Monthly Summary',rows.length?`<div class="mf-table-wrap"><table><thead><tr><th>Month</th><th>Income</th><th>Expense + Purchase</th><th>Net</th></tr></thead><tbody>${rows.map(([m,x])=>`<tr><td>${esc(m)}</td><td>${money(x.income)}</td><td>${money(x.out)}</td><td><b>${money(x.income-x.out)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="mf-empty">Add transactions to see monthly reports.</div>')}${panel('Export & Data Safety',`<p class="mf-muted">Your finance records are stored separately from POS records. Keep a backup regularly.</p><div class="mf-actions" style="justify-content:flex-start">${addBtn('Download JSON Backup','mfExportJSON()')} ${addBtn('Download CSV','mfExportCSV()','secondary')}</div>`)}`;}
+function settingsPage(){return `<div class="mf-topline"><div><div class="mf-title">Settings & Categories</div><div class="mf-muted">Customize this module only</div></div></div>${panel('Currency',`<div class="mf-form-grid"><div class="mf-field"><label>Currency symbol</label><select id="mf-currency"><option value="₹" ${data.currency==='₹'?'selected':''}>₹ Indian Rupee</option><option value="$" ${data.currency==='$'?'selected':''}>$ US Dollar</option><option value="€" ${data.currency==='€'?'selected':''}>€ Euro</option><option value="£" ${data.currency==='£'?'selected':''}>£ Pound</option></select></div><div class="mf-field" style="align-self:end">${addBtn('Save Currency','mfSaveCurrency()')}</div></div>`)}${panel('Add Custom Category',`<div class="mf-form-grid"><div class="mf-field"><label>Category type</label><select id="mf-cat-type"><option value="expense">Expense</option><option value="income">Income</option><option value="purchase">Purchase</option><option value="investment">Investment</option><option value="saving">Saving</option><option value="loan">Loan</option></select></div><div class="mf-field"><label>Category name</label><input id="mf-cat-name" placeholder="e.g. School Fee"></div><div class="mf-field full">${addBtn('Add Category','mfAddCategory()')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">${Object.entries(data.categories).flatMap(([t,a])=>a.map(c=>`<span class="mf-pill">${esc(c)} · ${esc(t)}</span>`)).join('')}</div>`)}${panel('Data Isolation & Backup',`<p class="mf-muted">This module reads and writes only <b>sa_my_finance_v1</b>. It does not import POS billing, inventory, party ledger or invoice history.</p><div class="mf-actions" style="justify-content:flex-start;flex-wrap:wrap">${addBtn('Download JSON Backup','mfExportJSON()')} <button class="mf-btn secondary" type="button" onclick="document.getElementById('mf-import-file').click()">Import / Restore JSON</button> ${addBtn('Clear MY FINANCE Data','mfClearData()','danger')}<input id="mf-import-file" type="file" accept=".json,application/json" style="display:none" onchange="mfImportJSON(this)"></div><p class="mf-muted" style="margin-top:9px">Restore replaces only MY FINANCE records. A backup of current MY FINANCE data downloads automatically before restore.</p>`)}`;}
+function globalResults(){const q=globalSearchText.toLowerCase();const groups=[['Transaction','transactions',data.transactions],['Bill','bills',data.bills],['Policy','policies',data.policies],['Investment','investments',data.investments],['Goal','goals',data.goals]];const hits=[];groups.forEach(([kind,bucket,arr])=>arr.forEach(x=>{const hay=Object.values(x).join(' ').toLowerCase();if(hay.includes(q))hits.push({kind,bucket,x});}));if(!hits.length)return '<div class="mf-empty">No matching finance records found.</div>';return `<div class="mf-table-wrap"><table><thead><tr><th>Type</th><th>Name / Category</th><th>Date / Due</th><th>Amount / Value</th><th>Details</th></tr></thead><tbody>${hits.slice(0,150).map(h=>{const x=h.x;const name=x.name||x.category||x.type||'Record';const val=x.amount??x.premium??x.target??x.currentValue??'';return `<tr><td><span class="mf-pill">${h.kind}</span></td><td><b>${esc(name)}</b></td><td>${esc(x.date||x.due||x.nextDue||'—')}</td><td>${val===''?'—':money(val)}</td><td>${esc(x.note||x.company||x.frequency||x.status||'')}</td></tr>`}).join('')}</tbody></table></div>`;}
+function render(){const host=$('mf-main');if(!host)return;host.setAttribute('data-page',globalSearchText?'search':page);const views={dashboard,transactions:transactionsPage,bills:billsPage,insurance:insurancePage,investments:investmentsPage,goals:goalsPage,reports:reportsPage,settings:settingsPage};const body=globalSearchText?`<div class="mf-topline"><div><div class="mf-title">Search Results</div><div class="mf-muted">Across transactions, bills, policies, investments and goals</div></div></div>${globalResults()}`:(views[page]||dashboard)();host.innerHTML=`<div class="mf-topline" style="margin-bottom:12px"><div class="mf-search-clear-wrap mf-global-search-wrap"><input class="mf-search" style="width:100%" id="mf-global-search" placeholder="Search all finance data…" value="${esc(globalSearchText)}" oninput="mfGlobalSearch(this.value)"><button type="button" class="mf-search-clear-btn" onpointerup="event.preventDefault();event.stopPropagation();window.mfClearSearch('global')" onclick="event.preventDefault();event.stopPropagation();window.mfClearSearch('global')" aria-label="Clear all finance search" title="Clear search">✕</button></div><span class="mf-muted">Private finance records only</span></div>${body}`;}
+window.mfDashboardMonth=function(v){dashboardMonth=/^\d{4}-\d{2}$/.test(v)?v:monthKey(today());render();};
+window.mfGlobalSearch=function(v){globalSearchText=v;const pos=$('mf-global-search')?.selectionStart;render();const inp=$('mf-global-search');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e){}}};
+function openModal(title,html){$('mf-modal-title').textContent=title;$('mf-modal-content').innerHTML=html;$('mf-modal').classList.add('open');$('mf-modal').setAttribute('aria-hidden','false');}
+window.mfModalClose=()=>{$('mf-modal').classList.remove('open');$('mf-modal').setAttribute('aria-hidden','true');editId=null;};
+window.myFinanceOpen=function(){const o=$('my-finance-overlay');if(!o)return;o.classList.add('open');o.setAttribute('aria-hidden','false');document.body.classList.add('home-mode');render();nav();};
+window.myFinanceClose=function(){const o=$('my-finance-overlay');if(o){o.classList.remove('open');o.setAttribute('aria-hidden','true');}mfModalClose();document.body.classList.add('home-mode');};
+window.myFinanceAddOpen=function(){const opts=Object.keys(data.categories).map(t=>`<optgroup label="${txTypeLabel(t)}">${data.categories[t].map(c=>`<option value="${t}|${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`).join('');const old=editId?data.transactions.find(t=>String(t.id)===String(editId)):null;openModal(old?'Edit Finance Entry':'Add Finance Entry',`<form onsubmit="mfSaveTransaction(event)"><div class="mf-form-grid"><div class="mf-field"><label>Entry Type & Category</label><select id="mf-tx-cat">${opts}</select></div><div class="mf-field"><label>Amount</label><input id="mf-tx-amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></div><div class="mf-field"><label>Date</label><input id="mf-tx-date" type="date" value="${today()}" required></div><div class="mf-field"><label>Payment Mode</label><select id="mf-tx-mode"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option><option>Other</option><option>Bill Payment</option></select></div><div class="mf-field full"><label>Notes / Description</label><textarea id="mf-tx-note" placeholder="Optional details"></textarea></div><div class="mf-field"><label>Account / Scope</label><select id="mf-tx-scope"><option>Personal</option><option>Business</option><option>Family</option></select></div></div><div class="mf-actions"><button class="mf-btn secondary" type="button" onclick="mfCancelTransactionEdit()">Cancel</button><button class="mf-btn" type="submit">Save Entry</button></div></form>`);if(old){$('mf-tx-cat').value=old.type+'|'+old.category;$('mf-tx-amount').value=old.amount;$('mf-tx-date').value=old.date||today();$('mf-tx-mode').value=old.mode||'Cash';$('mf-tx-note').value=old.note||'';$('mf-tx-scope').value=old.scope||'Personal';}};
+window.mfEditTransaction=function(key){const t=data.transactions.find(x=>String(x.id)===String(key));if(!t)return;editId=t.id;myFinanceAddOpen();};
+window.mfCancelTransactionEdit=function(){editId=null;mfModalClose();};
+window.mfSaveTransaction=function(e){e.preventDefault();const [type,category]=$('mf-tx-cat').value.split('|');const amount=Number($('mf-tx-amount').value);if(!(amount>0)||!Number.isFinite(amount))return alert('Enter a valid amount greater than zero.');const payload={type,category,amount,date:$('mf-tx-date').value,mode:$('mf-tx-mode').value,note:$('mf-tx-note').value.trim(),scope:$('mf-tx-scope').value};if(!payload.date)return alert('Choose a transaction date.');if(editId){const old=data.transactions.find(t=>String(t.id)===String(editId));if(old)Object.assign(old,payload);editId=null;}else data.transactions.push({id:id(),...payload});save();mfModalClose();go('transactions');};
+window.mfBillOpen=function(){editBillId=null;mfBillForm();};
+window.mfBillEdit=function(key){const b=data.bills.find(x=>String(x.id)===String(key));if(!b)return;editBillId=b.id;mfBillForm(b);};
+function mfBillForm(old){const cats=['Electricity','Gas / LPG','Water','Food','Mobile / Internet','Rent','LIC Premium','SIP','Loan EMI','Other'];openModal(old?'Edit Bill / Payment':'Add Bill / Recurring Payment',`<form onsubmit="mfSaveBill(event)"><div class="mf-form-grid"><div class="mf-field"><label>Bill name</label><input id="mf-b-name" required placeholder="Electricity / Gas / Mobile / Rent" value="${esc(old?.name||'')}"></div><div class="mf-field"><label>Category</label><select id="mf-b-cat">${cats.map(c=>`<option ${old?.category===c?'selected':''}>${c}</option>`).join('')}</select></div><div class="mf-field"><label>Amount</label><input id="mf-b-amount" type="number" min="0.01" step="0.01" required value="${esc(old?.amount??'')}"></div><div class="mf-field"><label>Due date</label><input id="mf-b-due" type="date" value="${esc(old?.due||today())}" required></div><div class="mf-field"><label>Frequency</label><select id="mf-b-freq">${['Once','Monthly','Quarterly','Half-yearly','Yearly'].map(f=>`<option ${old?.frequency===f?'selected':''}>${f}</option>`).join('')}</select></div></div><div class="mf-actions"><button class="mf-btn secondary" type="button" onclick="mfModalClose()">Cancel</button><button class="mf-btn" type="submit">${old?'Save Changes':'Save Bill'}</button></div></form>`);}
+window.mfSaveBill=function(e){e.preventDefault();const payload={name:$('mf-b-name').value.trim(),category:$('mf-b-cat').value,amount:Number($('mf-b-amount').value),due:$('mf-b-due').value,frequency:$('mf-b-freq').value};if(!payload.name||!(payload.amount>0)||!Number.isFinite(payload.amount)||!payload.due)return alert('Enter a bill name, valid amount and due date.');if(editBillId){const b=data.bills.find(x=>String(x.id)===String(editBillId));if(b)Object.assign(b,payload);editBillId=null;}else data.bills.push({id:id(),...payload,paid:false});save();mfModalClose();go('bills');};
+window.mfBillNext=function(key){const b=data.bills.find(x=>String(x.id)===String(key));if(!b||!b.paid||!b.frequency||b.frequency==='Once')return;const base=new Date((b.due||today())+'T12:00:00');const add={Monthly:1,Quarterly:3,'Half-yearly':6,Yearly:12}[b.frequency];if(!add)return;const day=base.getDate();base.setDate(1);base.setMonth(base.getMonth()+add);const last=new Date(base.getFullYear(),base.getMonth()+1,0).getDate();base.setDate(Math.min(day,last));const next=base.getFullYear()+'-'+String(base.getMonth()+1).padStart(2,'0')+'-'+String(base.getDate()).padStart(2,'0');if(data.bills.some(x=>x.id!==b.id&&x.name===b.name&&x.due===next&&!x.paid))return alert('Next bill occurrence already exists.');data.bills.push({id:id(),name:b.name,category:b.category,amount:b.amount,due:next,frequency:b.frequency,paid:false,recurringFrom:b.id});save();render();};
+window.mfPolicyOpen=function(){editPolicyId=null;mfPolicyForm();};
+window.mfPolicyEdit=function(key){const p=data.policies.find(x=>String(x.id)===String(key));if(!p)return;editPolicyId=p.id;mfPolicyForm(p);};
+function mfPolicyForm(old){
+const types=['LIC','Life Insurance','Health Insurance','Vehicle Insurance','Other'];
+openModal(old?'Edit Insurance / LIC Policy':'Add Insurance / LIC Policy',`<form onsubmit="mfSavePolicy(event)">
+<div class="mf-ins-form-section"><b>📋 POLICY INFORMATION</b><div class="mf-form-grid">
+<div class="mf-field"><label>Policy name</label><input id="mf-p-name" required placeholder="LIC Jeevan / Health Policy" value="${esc(old?.name||'')}"></div>
+<div class="mf-field"><label>Policy type</label><select id="mf-p-type">${types.map(t=>`<option ${((old?.type||'LIC')===t)?'selected':''}>${t}</option>`).join('')}</select></div>
+<div class="mf-field"><label>Company / Insurer</label><input id="mf-p-company" placeholder="LIC / insurer" value="${esc(old?.company||'')}"></div>
+<div class="mf-field"><label>Policy number</label><input id="mf-p-no" value="${esc(old?.policyNo||'')}" placeholder="Enter policy number"></div>
+</div></div>
+<div class="mf-ins-form-section"><b>💳 PREMIUM & DATES</b><div class="mf-form-grid">
+<div class="mf-field"><label>Premium amount</label><input id="mf-p-premium" type="number" min="0.01" step="0.01" required value="${esc(old?.premium??'')}"></div>
+<div class="mf-field"><label>Premium frequency</label><select id="mf-p-freq">${['Monthly','Quarterly','Half-yearly','Yearly'].map(f=>`<option ${old?.frequency===f?'selected':''}>${f}</option>`).join('')}</select></div>
+<div class="mf-field"><label>Policy start date</label><input id="mf-p-start" type="date" value="${esc(old?.startDate||'')}"></div>
+<div class="mf-field"><label>Next premium due date</label><input id="mf-p-due" type="date" value="${esc(old?.nextDue||'')}"></div>
+<div class="mf-field"><label>Premium payment term (years)</label><input id="mf-p-premium-term" type="number" min="0" step="1" value="${esc(old?.premiumTerm??'')}" placeholder="Optional"></div>
+<div class="mf-field"><label>Policy term (years)</label><input id="mf-p-policy-term" type="number" min="0" step="1" value="${esc(old?.policyTerm??'')}" placeholder="Optional"></div>
+<div class="mf-field"><label>Maturity date</label><input id="mf-p-maturity" type="date" value="${esc(old?.maturity||'')}"></div>
+</div></div>
+<div class="mf-ins-form-section"><b>🛡️ COVERAGE & NOMINEE</b><div class="mf-form-grid">
+<div class="mf-field"><label>Sum assured / Coverage amount</label><input id="mf-p-sum" type="number" min="0" step="0.01" value="${esc(old?.sumAssured??'')}" placeholder="Optional"></div>
+<div class="mf-field"><label>Expected maturity amount (manual)</label><input id="mf-p-maturity-amount" type="number" min="0" step="0.01" value="${esc(old?.maturityAmount??'')}" placeholder="Optional"></div>
+<div class="mf-field"><label>Nominee name</label><input id="mf-p-nominee" value="${esc(old?.nominee||'')}" placeholder="Nominee full name"></div>
+<div class="mf-field"><label>Nominee contact</label><input id="mf-p-nominee-phone" type="tel" value="${esc(old?.nomineePhone||'')}" placeholder="Phone number"></div>
+<div class="mf-field full"><label>Notes</label><textarea id="mf-p-notes" placeholder="Agent contact, renewal notes, claim information...">${esc(old?.notes||'')}</textarea></div>
+</div></div>
+<div class="mf-actions"><button class="mf-btn secondary" type="button" onclick="mfModalClose()">Cancel</button><button class="mf-btn" type="submit">${old?'Save Changes':'Save Policy'}</button></div></form>`);
+}
+window.mfSavePolicy=function(e){
+e.preventDefault();
+const val=id=>$(id)?.value??'';
+const p={
+name:val('mf-p-name').trim(),type:val('mf-p-type')||'LIC',company:val('mf-p-company').trim(),policyNo:val('mf-p-no').trim(),
+premium:Number(val('mf-p-premium')),frequency:val('mf-p-freq'),startDate:val('mf-p-start'),nextDue:val('mf-p-due'),
+premiumTerm:val('mf-p-premium-term')===''?'':Number(val('mf-p-premium-term')),
+policyTerm:val('mf-p-policy-term')===''?'':Number(val('mf-p-policy-term')),
+maturity:val('mf-p-maturity'),sumAssured:val('mf-p-sum')===''?'':Number(val('mf-p-sum')),
+maturityAmount:val('mf-p-maturity-amount')===''?'':Number(val('mf-p-maturity-amount')),
+nominee:val('mf-p-nominee').trim(),nomineePhone:val('mf-p-nominee-phone').trim(),notes:val('mf-p-notes').trim()
+};
+if(!p.name||!(p.premium>0)||!Number.isFinite(p.premium))return alert('Enter a policy name and valid premium.');
+for(const k of ['sumAssured','maturityAmount','premiumTerm','policyTerm'])if(p[k]!==''&&(!Number.isFinite(p[k])||p[k]<0))return alert('Enter valid non-negative coverage, maturity or term values.');
+if(editPolicyId){
+const old=data.policies.find(x=>String(x.id)===String(editPolicyId));
+if(old){
+Object.assign(old,p);
+const linked=data.bills.find(b=>b.id===old.premiumBillId||String(b.policyId)===String(old.id));
+if(linked)Object.assign(linked,{name:p.name+' Premium',category:'LIC Premium',amount:p.premium,due:p.nextDue,frequency:p.frequency});
+}
+editPolicyId=null;
+}else{
+const policyId=id(),billId=id();
+data.policies.push({id:policyId,...p,premiumBillId:billId});
+if(p.nextDue)data.bills.push({id:billId,name:p.name+' Premium',category:'LIC Premium',amount:p.premium,due:p.nextDue,frequency:p.frequency,paid:false,policyId});
+}
+save();mfModalClose();go('insurance');
+};
+window.mfInvestmentOpen=function(){openModal('Add Investment / SIP / Share',`<form onsubmit="mfSaveInvestment(event)"><div class="mf-form-grid"><div class="mf-field"><label>Name / Company / Fund</label><input id="mf-i-name" required placeholder="Company / Mutual Fund name"></div><div class="mf-field"><label>Investment type</label><select id="mf-i-type"><option>Share Market</option><option>Monthly SIP</option><option>Mutual Fund</option><option>FD / RD</option><option>Gold</option><option>PPF / EPF</option><option>Other</option></select></div><div class="mf-field"><label>Amount invested</label><input id="mf-i-amount" type="number" min="0.01" step="0.01" required></div><div class="mf-field"><label>Current value (manual update)</label><input id="mf-i-current" type="number" min="0" step="0.01" placeholder="Same as invested if blank"></div><div class="mf-field"><label>Frequency</label><select id="mf-i-freq"><option>One-time</option><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select></div><div class="mf-field"><label>Date / SIP start date</label><input id="mf-i-date" type="date" value="${today()}"></div><div class="mf-field full"><label>Notes (units, buy price, SIP goal, etc.)</label><textarea id="mf-i-note"></textarea></div></div><div class="mf-actions"><button class="mf-btn" type="submit">Save Investment</button></div></form>`);};
+window.mfSaveInvestment=function(e){e.preventDefault();const x={id:id(),name:$('mf-i-name').value.trim(),type:$('mf-i-type').value,amount:Number($('mf-i-amount').value),currentValue:$('mf-i-current').value===''?Number($('mf-i-amount').value):Number($('mf-i-current').value),frequency:$('mf-i-freq').value,date:$('mf-i-date').value,note:$('mf-i-note').value.trim()};data.investments.push(x);if(x.type==='Monthly SIP'&&x.frequency==='Monthly')data.bills.push({id:id(),name:x.name+' SIP',category:'SIP',amount:x.amount,due:x.date,frequency:'Monthly',paid:false});save();mfModalClose();go('investments');};
+window.mfGoalOpen=function(){openModal('Add Savings Goal',`<form onsubmit="mfSaveGoal(event)"><div class="mf-form-grid"><div class="mf-field"><label>Goal name</label><input id="mf-g-name" required placeholder="Emergency fund / Bike / House"></div><div class="mf-field"><label>Target amount</label><input id="mf-g-target" type="number" min="1" required></div><div class="mf-field"><label>Current saved amount</label><input id="mf-g-current" type="number" min="0" value="0"></div><div class="mf-field"><label>Target date</label><input id="mf-g-date" type="date"></div></div><div class="mf-actions"><button class="mf-btn" type="submit">Save Goal</button></div></form>`);};
+window.mfSaveGoal=function(e){e.preventDefault();data.goals.push({id:id(),name:$('mf-g-name').value.trim(),target:Number($('mf-g-target').value),current:Number($('mf-g-current').value||0),date:$('mf-g-date').value});save();mfModalClose();go('goals');};
+window.mfSaveBudget=function(){const v=Number($('mf-budget-amount').value),m=$('mf-budget-month')?.value||monthKey(today());if(!Number.isFinite(v)||v<0)return alert('Enter a valid budget.');if(!/^\d{4}-\d{2}$/.test(m))return alert('Choose a valid budget month.');const existing=data.budgets.find(b=>b.month===m);if(existing)existing.amount=v;else data.budgets.push({amount:v,month:m});save();render();};
+window.mfUpdateGoal=function(key){const g=data.goals.find(x=>String(x.id)===String(key));if(!g)return;const v=prompt('Current saved amount for '+g.name, String(Number(g.current)||0));if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<0)return alert('Enter a valid amount.');g.current=n;save();render();};
+window.mfUpdateInvestment=function(key){const x=data.investments.find(i=>String(i.id)===String(key));if(!x)return;const v=prompt('Current market/value for '+x.name, String(Number(x.currentValue??x.amount)||0));if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<0)return alert('Enter a valid current value.');x.currentValue=n;x.valueUpdatedAt=new Date().toISOString();save();render();};
+window.mfSaveCurrency=function(){data.currency=$('mf-currency').value;save();render();};
+window.mfAddCategory=function(){const t=$('mf-cat-type').value,n=$('mf-cat-name').value.trim();if(!n)return alert('Enter category name.');if(!data.categories[t])data.categories[t]=[];if(data.categories[t].some(x=>x.toLowerCase()===n.toLowerCase()))return alert('Category already exists.');data.categories[t].push(n);save();render();};
+window.mfDelete=function(bucket,key){const item=data[bucket]?.find(x=>String(x.id)===String(key));if(!item)return;const label=item.name||item.category||item.type||'record';if(!confirm('Delete this MY FINANCE '+label+'? This affects only the Finance module.'))return;data[bucket]=data[bucket].filter(x=>String(x.id)!==String(key));save();render();};
+window.mfTogglePaid=function(key){const b=data.bills.find(x=>String(x.id)===String(key));if(b){b.paid=!b.paid;if(b.paid){b.paidTransactionId=id();data.transactions.push({id:b.paidTransactionId,type:'expense',category:b.category||'Bill',amount:Number(b.amount)||0,date:b.due||today(),mode:'Bill Payment',note:b.name+' • paid from Bills',scope:'Personal'});}else if(b.paidTransactionId){data.transactions=data.transactions.filter(t=>t.id!==b.paidTransactionId);delete b.paidTransactionId;}save();render();}};
+window.mfFilterCategory=function(c){filterCategory=c;searchText='';globalSearchText='';filterType='all';go('transactions',true);};window.mfClearFilter=function(){filterCategory='';render();};window.mfSearch=function(v){searchText=v;const pos=$('mf-search')?.selectionStart;const host=$('mf-main');const y=host.scrollTop;render();const inp=$('mf-search');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e){}}host.scrollTop=y;};window.mfClearSearch=function(which){if(which==='global'){globalSearchText='';render();const input=$('mf-global-search');if(input)input.focus();}else{searchText='';const host=$('mf-main');const y=host?.scrollTop||0;render();const input=$('mf-search');if(input)input.focus();if(host)host.scrollTop=y;}};window.mfSetType=function(v){filterType=v;render();};
+window.mfExportJSON=function(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});download(blob,'my-finance-backup.json');};
+window.mfImportJSON=function(input){
+const file=input?.files?.[0];if(!file)return;
+const reader=new FileReader();
+reader.onload=function(){
+try{
+const parsed=JSON.parse(String(reader.result||''));
+if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Invalid backup file.');
+const required=['transactions','bills','policies','investments','goals','budgets'];
+if(!required.some(k=>Array.isArray(parsed[k])))throw new Error('This file is not a MY FINANCE JSON backup.');
+for(const k of required)if(parsed[k]!==undefined&&!Array.isArray(parsed[k]))throw new Error('Backup file is damaged: '+k+' must be a list.');
+if(parsed.categories!==undefined&&(!parsed.categories||typeof parsed.categories!=='object'||Array.isArray(parsed.categories)))throw new Error('Backup categories are invalid.');
+if(!confirm('Restore this backup? Current MY FINANCE data will be replaced. POS billing and other modules will not be changed.'))return;
+const previous=data;
+const restored={...blank(),...parsed,version:2};
+for(const k of required)if(!Array.isArray(restored[k]))restored[k]=[];
+restored.categories={...DEFAULT_CATS,...(restored.categories||{})};
+mfExportJSON();
+data=restored;
+if(!save()){data=previous;return;}
+alert('MY FINANCE backup restored successfully.');
+render();
+}catch(err){alert('Import failed: '+(err?.message||'Please select a valid MY FINANCE JSON backup.'));}
+finally{if(input)input.value='';}
+};
+reader.onerror=function(){alert('Could not read this backup file. Please try again.');if(input)input.value='';};
+reader.readAsText(file);
+};
+window.mfExportCSV=function(){const rows=[['Date','Type','Category','Amount','Mode','Scope','Note'],...data.transactions.map(t=>[t.date,t.type,t.category,t.amount,t.mode,t.scope,t.note])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'my-finance-transactions.csv');};
+window.mfExportAllCSV=function(){const rows=[['Record Type','Name','Date / Due','Category','Amount','Frequency','Status','Details'],...data.transactions.map(t=>['Transaction',t.category||t.type,t.date,t.category,t.amount,t.mode,t.scope,t.note]),...data.bills.map(b=>['Bill',b.name,b.due,b.category,b.amount,b.frequency,b.paid?'Paid':'Pending','']),...data.policies.map(p=>['Policy',p.name,p.nextDue,'Insurance',p.premium,p.frequency,'',p.company+' '+p.policyNo]),...data.investments.map(i=>['Investment',i.name,i.date,i.type,i.currentValue??i.amount,i.frequency,'','Invested '+i.amount]),...data.goals.map(g=>['Goal',g.name,g.date,'Saving',g.target,'','', 'Current '+g.current])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'my-finance-all-records.csv');};
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+window.mfClearData=function(){if(!confirm('This will delete ONLY MY FINANCE data. POS data will not be changed. Continue?'))return;data=blank();save();go('dashboard');};
+document.addEventListener('click',e=>{const b=e.target.closest('#mf-nav button[data-mf-page]');if(b)go(b.dataset.mfPage);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('my-finance-overlay')?.classList.contains('open')){if($('mf-modal')?.classList.contains('open'))mfModalClose();else myFinanceClose();}});
+})();
+</script>
 </body>
 
 <style id="bs-sticker-content-fit-final">
