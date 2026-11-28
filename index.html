@@ -1398,7 +1398,7 @@ body.dark #billing-overlay button {
       el.setAttribute('data-lpignore','true');
       el.setAttribute('data-1p-ignore','true');
       el.setAttribute('data-bwignore','true');
-    if(!el.__cashKeyboardBlocked){el.addEventListener('beforeinput',function(e){e.preventDefault();},true);el.__cashKeyboardBlocked=true;}
+    /* Item Database fields remain editable; do not block beforeinput. */
     });
     var overlay=document.getElementById('item-db-overlay');
     if(overlay){
@@ -3208,9 +3208,27 @@ function toggleTheme(){
         }catch(e){ return ""; }
     }
 
+    // Resolve a missing historical purchase cost from Item Database without
+    // changing the saved bill. A positive cost saved on the bill always wins.
+    function getHistoryFallbackPurchase(bill,it){
+        if(historySource==='calculator' || bill?.source==='calculator') return null;
+        const db=getItemDB();
+        const id=it?.id;
+        const code=String(it?.code||'').trim().toLowerCase();
+        const name=String(it?.name||'').trim().toLowerCase();
+        const match=(id!==undefined&&id!==null?db.find(x=>String(x.id)===String(id)):null)
+          || (code?db.find(x=>String(x.code||'').trim().toLowerCase()===code):null)
+          || (name?db.find(x=>String(x.name||'').trim().toLowerCase()===name):null);
+        if(!match) return null;
+        const purchase=Number(match.purchase);
+        return Number.isFinite(purchase)&&purchase>0?purchase:null;
+    }
+    function getHistoryItemPurchase(bill,it){
+        const saved=Number(it?.purchase);
+        if(Number.isFinite(saved)&&saved>0) return saved;
+        return getHistoryFallbackPurchase(bill,it);
+    }
     // Profit/Loss helpers used by both Payment History and Invoice History.
-    // Purchase cost is stored per POS invoice item. If an older bill has no cost data,
-    // mark it as unknown instead of showing a misleading profit figure.
     function billProfit(item){
         const rows=Array.isArray(item?.items)?item.items:[];
         if(!rows.length) return {known:false,cost:0,sales:Number(item?.amount)||0,profit:0};
@@ -3218,9 +3236,9 @@ function toggleTheme(){
         rows.forEach(it=>{
             const qty=Number(it?.qty)||0;
             const rate=Number(it?.rate ?? it?.amount)||0;
-            const purchase=Number(it?.purchase);
+            const purchase=getHistoryItemPurchase(item,it);
             if(qty>0 && Number.isFinite(rate)) grossSales += rate*qty;
-            if(!Number.isFinite(purchase) || purchase<0 || (purchase===0 && rate>0 && it?.purchase===undefined)) known=false;
+            if(purchase===null || !Number.isFinite(purchase) || purchase<0) known=false;
             else cost += purchase*qty;
         });
         if(!known) return {known:false,cost:0,sales:grossSales||Number(item?.amount)||0,profit:0};
@@ -3505,9 +3523,9 @@ function renderAllSalesSummary(selected, range){
           const name=String(it?.name||'ITEM').trim()||'ITEM';
           const qty=Number(it?.qty)||0;
           const rate=Number(it?.rate ?? it?.amount)||0;
-          const purchaseRaw=Number(it?.purchase);
+          const purchaseRaw=getHistoryItemPurchase(bill,it);
           if(qty<=0) return;
-          if(!Number.isFinite(purchaseRaw) || purchaseRaw<0 || (purchaseRaw===0 && rate>0 && it?.purchase===undefined)){
+          if(purchaseRaw===null || !Number.isFinite(purchaseRaw) || purchaseRaw<0){
             unknownProfitLines++;
             return;
           }
@@ -3707,8 +3725,8 @@ function renderHistory(){
         its.forEach(it=>{
           const n=String(it?.name||'ITEM').trim()||'ITEM';
           if(n!==key) return;
-          const qty=Number(it?.qty)||0, rate=Number(it?.rate ?? it?.amount)||0, purchase=Number(it?.purchase);
-          if(qty<=0 || !Number.isFinite(purchase) || purchase<0 || (purchase===0 && rate>0 && it?.purchase===undefined)) return;
+          const qty=Number(it?.qty)||0, rate=Number(it?.rate ?? it?.amount)||0, purchase=getHistoryItemPurchase(b,it);
+          if(qty<=0 || purchase===null || !Number.isFinite(purchase) || purchase<0) return;
           matched.push({bill:b,qty,rate,sales:rate*qty,profit:(rate-purchase)*qty});
         });
       });
