@@ -9393,8 +9393,9 @@ async function printPOSInvoice58mm(saveHistory=true){
       <p class="safe-help">Backup your items, billing, history and app settings to a JSON file. Restore it anytime on this device.</p>
       <button type="button" class="safe-action safe-backup" onclick="safeBackupData()">⬇ Backup All Data</button>
       <button type="button" class="safe-action" onclick="document.getElementById('safeRestoreInput').click()">⬆ Restore Backup</button>
-      <input id="safeRestoreInput" type="file" accept="application/json,.json" style="display:none" onchange="safeRestoreData(this.files[0])">
-      <div class="safe-warning">⚠️ Restore replaces the current saved data with the selected backup.</div>
+      <input id="safeRestoreInput" type="file" accept="application/json,.json" style="display:none" onchange="safeRestoreData(this.files[0]);this.value='';">
+      <button type="button" class="safe-action" onclick="safeRestorePreviousData()">↩ Restore Previous Safety Copy</button>
+      <div class="safe-warning">⚠️ Restore replaces the current saved data. A safety copy is created first and can be restored if needed.</div>
     </div>
   </div>
 </div>
@@ -9404,7 +9405,12 @@ async function printPOSInvoice58mm(saveHistory=true){
   const DB_NAME='UPI_POS_PERMANENT_SAFE_DB';
   const DB_VERSION=1;
   const STORE='kv';
+  const ALL_KEY='__ALL_LOCALSTORAGE__';
+  const PRE_RESTORE_KEY='__PRE_RESTORE_LOCALSTORAGE__';
+  const MAX_BACKUP_BYTES=50*1024*1024;
   let dbPromise=null;
+  let idbWriteQueue=Promise.resolve();
+  let mirrorTimer=null;
   function setStatus(t){const e=document.getElementById('safeDataStatus');if(e)e.textContent=t;}
   function openDB(){
     if(dbPromise)return dbPromise;
@@ -9412,84 +9418,117 @@ async function printPOSInvoice58mm(saveHistory=true){
       if(!window.indexedDB){reject(new Error('IndexedDB unavailable'));return;}
       const r=indexedDB.open(DB_NAME,DB_VERSION);
       r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE);};
-      r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+      r.onsuccess=()=>resolve(r.result);
+      r.onerror=()=>{dbPromise=null;reject(r.error||new Error('IndexedDB open failed'));};
+      r.onblocked=()=>{dbPromise=null;reject(new Error('IndexedDB is blocked by another tab'));};
     });
     return dbPromise;
   }
-  function idbPut(key,value){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);}));}
-  function idbGetAll(){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),s=tx.objectStore(STORE),out={};const req=s.openCursor();req.onsuccess=()=>{const c=req.result;if(c){out[c.key]=c.value;c.continue();}else resolve(out);};req.onerror=()=>reject(req.error);}));}
-  function mirrorAll(){
-    const data={};
-    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data[k]=localStorage.getItem(k);}
-    return idbPut('__ALL_LOCALSTORAGE__',data).then(()=>setStatus('🔒 Data Safe • Saved')).catch(()=>setStatus('💾 Local Save Active'));
+  function idbPut(key,value){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('IndexedDB write failed'));tx.onabort=()=>reject(tx.error||new Error('IndexedDB write aborted'));}));}
+  function queuedIdbPut(key,value){const run=idbWriteQueue.then(()=>idbPut(key,value));idbWriteQueue=run.catch(()=>{});return run;}
+  function idbGetAll(){return openDB().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),s=tx.objectStore(STORE),out={};const req=s.openCursor();req.onsuccess=()=>{const c=req.result;if(c){out[c.key]=c.value;c.continue();}else resolve(out);};req.onerror=()=>reject(req.error||new Error('IndexedDB read failed'));tx.onerror=()=>reject(tx.error||new Error('IndexedDB read failed'));}));}
+  function readLocalStorage(){const data=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==null)data[k]=localStorage.getItem(k);}return data;}
+  function normalizeSnapshot(value){
+    if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Backup data is missing or invalid.');
+    const proto=Object.getPrototypeOf(value);if(proto!==Object.prototype&&proto!==null)throw new Error('Backup data structure is invalid.');
+    const keys=Object.keys(value);if(keys.length>100000)throw new Error('Backup contains too many records.');
+    const clean=Object.create(null);
+    for(const k of keys){
+      if(!k||k.length>1024||k==='__proto__'||k==='prototype'||k==='constructor')throw new Error('Backup contains an invalid data key.');
+      const v=value[k];if(typeof v!=='string'&&v!==null)throw new Error('Backup contains an invalid value for: '+k);
+      clean[k]=v===null?'':v;
+    }
+    return clean;
   }
-  // Keep the existing app's localStorage data mirrored into IndexedDB automatically.
+  function validateBackup(p,format){
+    if(!p||typeof p!=='object'||p.format!==format||!p.localStorage)throw new Error('Invalid UPI POS backup file.');
+    if(p.app&&p.app!=='UPI POS'&&p.app!=='UPI POS RESTORE SAFETY')throw new Error('This backup belongs to a different application.');
+    if(p.version!==undefined&&(!Number.isInteger(Number(p.version))||Number(p.version)<1))throw new Error('Unsupported backup version.');
+    return normalizeSnapshot(p.localStorage);
+  }
+  function mirrorAll(){
+    const data=readLocalStorage();
+    return queuedIdbPut(ALL_KEY,data).then(()=>setStatus('🔒 Data Safe • Saved')).catch(e=>{setStatus('⚠️ Local Save Active · IndexedDB unavailable');throw e;});
+  }
+  function scheduleMirrorAll(){if(mirrorTimer)clearTimeout(mirrorTimer);mirrorTimer=setTimeout(()=>{mirrorTimer=null;mirrorAll().catch(()=>{});},120);}
+  function applySnapshot(data){
+    const current=readLocalStorage();
+    try{
+      localStorage.clear();
+      Object.keys(data).forEach(k=>localStorage.setItem(k,String(data[k]??'')));
+    }catch(e){
+      try{localStorage.clear();Object.keys(current).forEach(k=>localStorage.setItem(k,String(current[k]??'')));}catch(rollbackError){console.error('Local restore rollback failed',rollbackError);}
+      throw e;
+    }
+  }
+  // Keep the app's normal saved data mirrored. Billing's active-cart recovery remains
+  // owned by its dedicated ordered recovery database; this mirror is an additional layer.
   const nativeSet=Storage.prototype.setItem, nativeRemove=Storage.prototype.removeItem, nativeClear=Storage.prototype.clear;
-  // Billing recovery has its own ordered IndexedDB queue below. Do NOT mirror
-  // these four keys through this independent async mirror, otherwise an older
-  // in-flight write can resurrect a completed Billing cart after a clear.
-  const BILLING_RECOVERY_MIRROR_KEYS=new Set([
-    BILLING_CART_KEY,
-    BILLING_UNFINISHED_KEY,
-    BILLING_RECOVERY_KEY,
-    BILLING_RECOVERY_MARKER_KEY
-  ]);
-  let syncing=false;
-  Storage.prototype.setItem=function(k,v){
-    nativeSet.call(this,k,v);
-    if(this===window.localStorage&&!syncing&&!BILLING_RECOVERY_MIRROR_KEYS.has(String(k))){
-      syncing=true;idbPut(String(k),String(v)).catch(()=>{}).finally(()=>{syncing=false;});
-    }
-  };
-  Storage.prototype.removeItem=function(k){
-    nativeRemove.call(this,k);
-    if(this===window.localStorage&&!syncing&&!BILLING_RECOVERY_MIRROR_KEYS.has(String(k))){
-      syncing=true;idbPut(String(k),null).catch(()=>{}).finally(()=>{syncing=false;});
-    }
-  };
-  Storage.prototype.clear=function(){nativeClear.call(this);if(this===window.localStorage&&!syncing){syncing=true;mirrorAll().finally(()=>{syncing=false;});}};
+  const BILLING_RECOVERY_MIRROR_KEYS=new Set([BILLING_CART_KEY,BILLING_UNFINISHED_KEY,BILLING_RECOVERY_KEY,BILLING_RECOVERY_MARKER_KEY]);
+  Storage.prototype.setItem=function(k,v){nativeSet.call(this,k,v);if(this===window.localStorage&&!BILLING_RECOVERY_MIRROR_KEYS.has(String(k)))scheduleMirrorAll();};
+  Storage.prototype.removeItem=function(k){nativeRemove.call(this,k);if(this===window.localStorage&&!BILLING_RECOVERY_MIRROR_KEYS.has(String(k)))scheduleMirrorAll();};
+  Storage.prototype.clear=function(){nativeClear.call(this);if(this===window.localStorage)scheduleMirrorAll();};
 
-  window.openSafeDataWindow=function(){
-    const m=document.getElementById('safeDataModal');if(m){m.classList.add('show');m.setAttribute('aria-hidden','false');}
-  };
-  window.closeSafeDataWindow=function(){
-    const m=document.getElementById('safeDataModal');if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true');}
-  };
+  window.openSafeDataWindow=function(){const m=document.getElementById('safeDataModal');if(m){m.classList.add('show');m.setAttribute('aria-hidden','false');}};
+  window.closeSafeDataWindow=function(){const m=document.getElementById('safeDataModal');if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true');}};
   document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closeSafeDataWindow();});
   document.addEventListener('click',function(e){const m=document.getElementById('safeDataModal');if(m&&e.target===m)window.closeSafeDataWindow();});
-  window.safeBackupData=function(){
+  window.safeBackupData=async function(){
     try{
-      const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);local[k]=localStorage.getItem(k);}
+      const local=readLocalStorage();
       const payload={app:'UPI POS',format:'UPI-POS-SAFE-BACKUP',version:1,createdAt:new Date().toISOString(),localStorage:local};
-      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='UPI_POS_SAFE_BACKUP_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-      mirrorAll();setStatus('✅ Backup Created');
-    }catch(e){alert('Backup failed: '+e.message);}
+      const json=JSON.stringify(payload,null,2);
+      const blob=new Blob([json],{type:'application/json'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='UPI_POS_SAFE_BACKUP_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+      await mirrorAll();setStatus('✅ Backup Created');
+    }catch(e){setStatus('❌ Backup Failed');alert('Backup failed: '+e.message);}
   };
   window.safeRestoreData=function(file){
     if(!file)return;
+    if(file.size>MAX_BACKUP_BYTES){alert('Restore failed: Backup file is too large (maximum 50 MB).');return;}
     const reader=new FileReader();
-    reader.onload=function(){
+    reader.onerror=function(){alert('Restore failed: Could not read the selected file.');};
+    reader.onload=async function(){
       try{
         const p=JSON.parse(reader.result);
-        if(!p||p.format!=='UPI-POS-SAFE-BACKUP'||!p.localStorage)throw new Error('Invalid UPI POS backup file');
-        if(!confirm('Restore this backup? Current saved data will be replaced by the backup.'))return;
-        Object.keys(p.localStorage).forEach(k=>nativeSet.call(localStorage,k,String(p.localStorage[k]??'')));
-        Object.keys(localStorage).forEach(k=>{if(!(k in p.localStorage))nativeRemove.call(localStorage,k);});
-        mirrorAll().finally(()=>{alert('✅ Data restored successfully. The app will reload now.');location.reload();});
-      }catch(e){alert('Restore failed: '+e.message);}
+        const restored=validateBackup(p,'UPI-POS-SAFE-BACKUP');
+        if(!confirm('Restore this backup? A safety copy of your current data will be saved first.'))return;
+        const current=readLocalStorage();
+        await queuedIdbPut(PRE_RESTORE_KEY,{app:'UPI POS RESTORE SAFETY',createdAt:new Date().toISOString(),localStorage:current});
+        applySnapshot(restored);
+        let mirrorOk=true;try{await mirrorAll();}catch(_){mirrorOk=false;}
+        setStatus(mirrorOk?'✅ Data Restored · Safety Copy Saved':'✅ Data Restored · IndexedDB mirror unavailable');
+        alert('✅ Data restored successfully. Your previous data is saved as a Safety Copy. The app will reload now.');
+        location.reload();
+      }catch(e){setStatus('❌ Restore Failed');alert('Restore failed: '+e.message);}
     };
     reader.readAsText(file);
   };
+  window.safeRestorePreviousData=async function(){
+    try{
+      const all=await idbGetAll(),snapshot=all[PRE_RESTORE_KEY];
+      if(!snapshot||!snapshot.localStorage)throw new Error('No previous safety copy is available on this device.');
+      const restored=normalizeSnapshot(snapshot.localStorage);
+      if(!confirm('Restore the previous safety copy? Your current data will first be saved as the new safety copy.'))return;
+      const current=readLocalStorage();
+      await queuedIdbPut(PRE_RESTORE_KEY,{app:'UPI POS RESTORE SAFETY',createdAt:new Date().toISOString(),localStorage:current});
+      applySnapshot(restored);try{await mirrorAll();}catch(_){}
+      alert('✅ Previous safety copy restored. The app will reload now.');location.reload();
+    }catch(e){alert('Safety restore failed: '+e.message);}
+  };
   window.addEventListener('load',function(){
-    openDB().then(()=>{
-      const saved=localStorage.length;
-      return idbGetAll().then(all=>{
-        // First-run migration: preserve existing localStorage data in IndexedDB.
-        if(!all.__ALL_LOCALSTORAGE__)return mirrorAll();
-        setStatus('🔒 Data Safe • Auto Save');
-      });
-    }).catch(()=>setStatus('💾 Local Save Active'));
+    openDB().then(async()=>{
+      const all=await idbGetAll();
+      // Recover only when localStorage is completely empty; never overwrite live data.
+      if(localStorage.length===0&&all[ALL_KEY]){
+        const recovered=normalizeSnapshot(all[ALL_KEY]);
+        Object.keys(recovered).forEach(k=>nativeSet.call(localStorage,k,String(recovered[k]??'')));
+        await mirrorAll();setStatus('✅ Local Data Recovered from IndexedDB');return;
+      }
+      // Current localStorage is authoritative when it contains data. Refresh the
+      // aggregate mirror on every startup to upgrade older per-key-only mirrors.
+      await mirrorAll();
+    }).catch(e=>{console.warn('Safe storage initialization failed',e);setStatus('💾 Local Save Active');});
   });
 })();
 </script>
@@ -9820,6 +9859,7 @@ async function printPOSInvoice58mm(saveHistory=true){
         <div id="cloudPendingDetails" class="cloud-note">⏳ Pending changes: 0</div>
         <button class="cloud-btn danger" type="button" onclick="cloudDisconnect()">Disconnect Google Account</button>
       </div>
+      <button class="cloud-btn" type="button" onclick="cloudRestoreSafetySnapshot()">↩ Restore Safety Copy</button>
       <div class="cloud-note">Cloud backup contains the POS app's saved localStorage data. Local Backup / Restore remains separate.</div>
     </div>
   </div>
@@ -9850,7 +9890,45 @@ function addHistory(x){let a=[];try{a=JSON.parse(load(HISTORY_KEY)||'[]')}catch(
 async function pruneHistory(folderId){try{const query="name contains '"+HISTORY_PREFIX+"' and '"+folderId+"' in parents and trashed=false";const r=await api('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(query)+'&spaces=drive&orderBy=createdTime desc&fields=files(id,name,createdTime)');for(const f of (r.files||[]).slice(KEEP_HISTORY))await api('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id),{method:'DELETE'})}catch(e){console.warn('Cloud history prune skipped',e)}}
 async function uploadBackup(){if(uploadRunning)return null;if(!accessToken)throw new Error('Google Account is not connected. Tap Connect Google Account first.');uploadRunning=true;try{setStatus(hasPending()?'⏳ Syncing pending cloud backup…':'⏳ Creating cloud backup…');const folder=await ensureFolder(),data=JSON.stringify(payload(),null,2),old=await findBackup(folder),res=await uploadFile(folder,BACKUP_NAME,data,old?.id);if(!res?.id)throw new Error('Google Drive did not return a backup file ID.');save(FILE_KEY,res.id);save(LAST_KEY,new Date().toISOString());const stamp=new Date().toISOString().replace(/[:.]/g,'-'),archive=await uploadFile(folder,HISTORY_PREFIX+stamp+'.json',data,null);addHistory({id:archive?.id||'',name:archive?.name||stamp,time:new Date().toISOString()});await pruneHistory(folder);clearPending();setStatus('✅ Cloud backup saved · history copy created','connected');return res}finally{uploadRunning=false}}
 async function syncPendingBackup(){if(load(AUTO_KEY)!=='1'||!hasPending()||!navigator.onLine||!accessToken)return false;try{await uploadBackup();return true}catch(e){setStatus('⏸️ Backup pending — '+e.message,'error');return false}}
-async function downloadBackup(){if(!accessToken)throw new Error('Google Account is not connected. Tap Connect Google Account first.');const folder=await ensureFolder(),f=await findBackup(folder);if(!f)throw new Error('No cloud backup found yet.');setStatus('⏳ Downloading latest backup…');const data=await api('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');if(!data?.localStorage)throw new Error('Invalid UPI POS cloud backup.');if(!confirm('Create a safety copy and restore the latest Google Drive backup?'))return;const current={app:'UPI POS RESTORE SAFETY',createdAt:new Date().toISOString(),localStorage:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&! [CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))current.localStorage[k]=localStorage.getItem(k)}save(SNAPSHOT_KEY,JSON.stringify(current));const keep=[CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY];cloudRestoreInProgress=true;try{Object.keys(data.localStorage).forEach(k=>localStorage.setItem(k,String(data.localStorage[k]??'')));Object.keys(localStorage).forEach(k=>{if(!(k in data.localStorage)&&!keep.includes(k))localStorage.removeItem(k)});clearPending();}finally{cloudRestoreInProgress=false;}setStatus('✅ Restore complete · safety copy saved · reloading…','connected');setTimeout(()=>location.reload(),500)}
+function validateCloudBackup(data){
+  if(!data||data.app!=='UPI POS'||data.format!=='UPI-POS-CLOUD-BACKUP'||!data.localStorage||typeof data.localStorage!=='object'||Array.isArray(data.localStorage))throw new Error('Invalid UPI POS cloud backup.');
+  if(data.version!==undefined&&(!Number.isInteger(Number(data.version))||Number(data.version)<1||Number(data.version)>3))throw new Error('Unsupported cloud backup version.');
+  const clean=Object.create(null);
+  for(const k of Object.keys(data.localStorage)){
+    if(!k||k.length>1024||k==='__proto__'||k==='prototype'||k==='constructor')throw new Error('Cloud backup contains an invalid data key.');
+    const v=data.localStorage[k];if(typeof v!=='string'&&v!==null)throw new Error('Cloud backup contains an invalid value for: '+k);
+    if(![CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))clean[k]=v===null?'':v;
+  }
+  return clean;
+}
+function captureCloudData(){const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&![CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))local[k]=localStorage.getItem(k)}return local}
+function applyCloudData(data){const keep=[CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY];cloudRestoreInProgress=true;try{Object.keys(data).forEach(k=>localStorage.setItem(k,String(data[k]??'')));Object.keys(localStorage).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(data,k)&&!keep.includes(k))localStorage.removeItem(k)});}finally{cloudRestoreInProgress=false;}}
+async function downloadBackup(){
+  if(!accessToken)throw new Error('Google Account is not connected. Tap Connect Google Account first.');
+  const folder=await ensureFolder(),f=await findBackup(folder);if(!f)throw new Error('No cloud backup found yet.');
+  setStatus('⏳ Downloading latest backup…');
+  const raw=await api('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');
+  const restored=validateCloudBackup(raw);
+  if(!confirm('Restore the latest Google Drive backup? Your current data will be saved as a Safety Copy first.'))return;
+  const current=captureCloudData();
+  save(SNAPSHOT_KEY,JSON.stringify({app:'UPI POS RESTORE SAFETY',format:'UPI-POS-CLOUD-SAFETY',version:1,createdAt:new Date().toISOString(),localStorage:current}));
+  try{applyCloudData(restored);clearPending();}
+  catch(e){try{applyCloudData(current)}catch(rollbackError){console.error('Cloud restore rollback failed',rollbackError)}throw e;}
+  setStatus('✅ Restore complete · safety copy saved · reloading…','connected');setTimeout(()=>location.reload(),500);
+}
+window.cloudRestoreSafetySnapshot=async function(){
+  try{
+    const raw=load(SNAPSHOT_KEY);if(!raw)throw new Error('No Cloud Restore Safety Copy is available.');
+    const snapshot=JSON.parse(raw);if(snapshot.app!=='UPI POS RESTORE SAFETY'||snapshot.format!=='UPI-POS-CLOUD-SAFETY'||!snapshot.localStorage)throw new Error('Safety copy is invalid.');
+    const restored=validateCloudBackup({app:'UPI POS',format:'UPI-POS-CLOUD-BACKUP',version:3,localStorage:snapshot.localStorage});
+    if(!confirm('Restore the previous Cloud Safety Copy? Your current data will be saved as the new Safety Copy.'))return;
+    const current=captureCloudData();
+    save(SNAPSHOT_KEY,JSON.stringify({app:'UPI POS RESTORE SAFETY',format:'UPI-POS-CLOUD-SAFETY',version:1,createdAt:new Date().toISOString(),localStorage:current}));
+    try{applyCloudData(restored);clearPending();}
+    catch(e){try{applyCloudData(current)}catch(rollbackError){console.error('Cloud safety restore rollback failed',rollbackError)}throw e;}
+    setStatus('✅ Safety copy restored · reloading…','connected');setTimeout(()=>location.reload(),500);
+  }catch(e){setStatus('❌ Safety restore failed: '+e.message,'error');alert('Safety restore failed: '+e.message);}
+};
 window.openCloudBackupWindow=function(){const m=$('cloudBackupModal');if(!m)return;m.classList.add('show');m.setAttribute('aria-hidden','false');if($('cloudClientId'))$('cloudClientId').value=load(CLIENT_KEY);if(accessToken){showConnected();setStatus('🟢 Google Account connected','connected')}else if(load(CLIENT_KEY))setStatus(hasPending()?'🟡 Backup pending · connect Google when convenient':'⚪ Ready to connect');else setStatus('⚪ Setup required');updateUI()};
 window.closeCloudBackupWindow=function(){const m=$('cloudBackupModal');if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true')}};
 window.cloudConnectGoogle=function(){if(!ensureClientId())return;if(location.protocol!=='https:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){alert('Google OAuth needs a hosted HTTPS page.');return}tokenClient=null;const c=initTokenClient();if(!c){alert('Google login library is still loading. Wait a moment and try again.');return}setStatus('⏳ Opening Google permission…');requestToken('consent').catch(e=>setStatus('❌ Google connection failed · '+e.message,'error'))};
@@ -9883,6 +9961,7 @@ function cloudQueueAllLocalDataChanges(){
 try{
   const _cloudOriginalSetItem=Storage.prototype.setItem;
   const _cloudOriginalRemoveItem=Storage.prototype.removeItem;
+  const _cloudOriginalClear=Storage.prototype.clear;
   Storage.prototype.setItem=function(key,value){
     const out=_cloudOriginalSetItem.call(this,key,value);
     if(this===localStorage&&!CLOUD_INTERNAL_KEYS.has(String(key)))cloudQueueAllLocalDataChanges();
@@ -9891,6 +9970,11 @@ try{
   Storage.prototype.removeItem=function(key){
     const out=_cloudOriginalRemoveItem.call(this,key);
     if(this===localStorage&&!CLOUD_INTERNAL_KEYS.has(String(key)))cloudQueueAllLocalDataChanges();
+    return out;
+  };
+  Storage.prototype.clear=function(){
+    const out=_cloudOriginalClear.call(this);
+    if(this===localStorage)cloudQueueAllLocalDataChanges();
     return out;
   };
 }catch(e){console.warn('Cloud storage watcher unavailable',e)}
