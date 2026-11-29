@@ -9870,6 +9870,44 @@ async function printPOSInvoice58mm(saveHistory=true){
 const CLIENT_KEY='upi-pos-cloud-client-id',AUTO_KEY='upi-pos-cloud-auto-backup',LAST_KEY='upi-pos-cloud-last-backup',FOLDER_KEY='upi-pos-cloud-folder-id',FILE_KEY='upi-pos-cloud-file-id',QUEUE_KEY='upi-pos-cloud-pending-sync',SNAPSHOT_KEY='upi-pos-cloud-restore-safety',HISTORY_KEY='upi-pos-cloud-history';
 const FOLDER_NAME='UPI POS Cloud Backup',BACKUP_NAME='UPI_POS_CLOUD_BACKUP.json',HISTORY_PREFIX='UPI_POS_CLOUD_BACKUP_',SCOPE='https://www.googleapis.com/auth/drive.file',KEEP_HISTORY=10;
 let tokenClient=null,accessToken='',tokenReady=null,uploadRunning=false;
+// Cloud restore safety copies live in IndexedDB, not localStorage, to avoid the
+// browser's small localStorage quota. This is intentionally cloud-only storage.
+const CLOUD_SAFETY_DB='UPI_POS_CLOUD_RESTORE_SAFETY_DB',CLOUD_SAFETY_STORE='snapshots',CLOUD_SAFETY_ID='latest';
+let cloudSafetyDBPromise=null;
+function openCloudSafetyDB(){
+  if(cloudSafetyDBPromise)return cloudSafetyDBPromise;
+  cloudSafetyDBPromise=new Promise((resolve,reject)=>{
+    if(!window.indexedDB){reject(new Error('IndexedDB is unavailable; cloud restore safety copy cannot be saved safely.'));return}
+    const req=indexedDB.open(CLOUD_SAFETY_DB,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(CLOUD_SAFETY_STORE))req.result.createObjectStore(CLOUD_SAFETY_STORE)};
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>{cloudSafetyDBPromise=null;reject(req.error||new Error('Could not open cloud safety storage.'))};
+    req.onblocked=()=>{cloudSafetyDBPromise=null;reject(new Error('Cloud safety storage is blocked by another tab.'))};
+  });
+  return cloudSafetyDBPromise;
+}
+async function saveCloudSafetySnapshot(snapshot){
+  const db=await openCloudSafetyDB();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction(CLOUD_SAFETY_STORE,'readwrite');
+    tx.objectStore(CLOUD_SAFETY_STORE).put(snapshot,CLOUD_SAFETY_ID);
+    tx.oncomplete=resolve;
+    tx.onerror=()=>reject(tx.error||new Error('Could not save cloud restore safety copy.'));
+    tx.onabort=()=>reject(tx.error||new Error('Cloud restore safety save was aborted.'));
+  });
+}
+async function readCloudSafetySnapshot(){
+  const db=await openCloudSafetyDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(CLOUD_SAFETY_STORE,'readonly');
+    const req=tx.objectStore(CLOUD_SAFETY_STORE).get(CLOUD_SAFETY_ID);
+    req.onsuccess=()=>resolve(req.result||null);
+    req.onerror=()=>reject(req.error||new Error('Could not read cloud restore safety copy.'));
+  });
+}
+function makeCloudSafetySnapshot(data){
+  return {app:'UPI POS RESTORE SAFETY',format:'UPI-POS-CLOUD-SAFETY',version:1,createdAt:new Date().toISOString(),localStorage:data};
+}
 function $(id){return document.getElementById(id)} function save(k,v){localStorage.setItem(k,v)} function load(k){return localStorage.getItem(k)||''}
 function q(){try{return JSON.parse(load(QUEUE_KEY)||'null')||null}catch(_){return null}} function pendingCount(){return Number(q()?.count||0)} function hasPending(){return pendingCount()>0}
 function setStatus(t,kind){const e=$('cloudStatus');if(e){e.textContent=t;e.className='cloud-status'+(kind?' '+kind:'')}updateUI()}
@@ -9911,19 +9949,28 @@ async function downloadBackup(){
   const restored=validateCloudBackup(raw);
   if(!confirm('Restore the latest Google Drive backup? Your current data will be saved as a Safety Copy first.'))return;
   const current=captureCloudData();
-  save(SNAPSHOT_KEY,JSON.stringify({app:'UPI POS RESTORE SAFETY',format:'UPI-POS-CLOUD-SAFETY',version:1,createdAt:new Date().toISOString(),localStorage:current}));
+  // Save the current state outside localStorage before changing any POS data.
+  await saveCloudSafetySnapshot(makeCloudSafetySnapshot(current));
   try{applyCloudData(restored);clearPending();}
   catch(e){try{applyCloudData(current)}catch(rollbackError){console.error('Cloud restore rollback failed',rollbackError)}throw e;}
   setStatus('✅ Restore complete · safety copy saved · reloading…','connected');setTimeout(()=>location.reload(),500);
 }
 window.cloudRestoreSafetySnapshot=async function(){
   try{
-    const raw=load(SNAPSHOT_KEY);if(!raw)throw new Error('No Cloud Restore Safety Copy is available.');
-    const snapshot=JSON.parse(raw);if(snapshot.app!=='UPI POS RESTORE SAFETY'||snapshot.format!=='UPI-POS-CLOUD-SAFETY'||!snapshot.localStorage)throw new Error('Safety copy is invalid.');
+    // Prefer the quota-safe IndexedDB copy. Migrate an older localStorage copy
+    // only as a backward-compatibility fallback for users with a previous version.
+    let snapshot=await readCloudSafetySnapshot();
+    if(!snapshot){
+      const legacy=load(SNAPSHOT_KEY);
+      if(legacy){snapshot=JSON.parse(legacy);await saveCloudSafetySnapshot(snapshot);}
+    }
+    if(!snapshot)throw new Error('No Cloud Restore Safety Copy is available.');
+    if(snapshot.app!=='UPI POS RESTORE SAFETY'||snapshot.format!=='UPI-POS-CLOUD-SAFETY'||!snapshot.localStorage)throw new Error('Safety copy is invalid.');
     const restored=validateCloudBackup({app:'UPI POS',format:'UPI-POS-CLOUD-BACKUP',version:3,localStorage:snapshot.localStorage});
     if(!confirm('Restore the previous Cloud Safety Copy? Your current data will be saved as the new Safety Copy.'))return;
     const current=captureCloudData();
-    save(SNAPSHOT_KEY,JSON.stringify({app:'UPI POS RESTORE SAFETY',format:'UPI-POS-CLOUD-SAFETY',version:1,createdAt:new Date().toISOString(),localStorage:current}));
+    // Rotate the safety copy in IndexedDB before restoring the selected snapshot.
+    await saveCloudSafetySnapshot(makeCloudSafetySnapshot(current));
     try{applyCloudData(restored);clearPending();}
     catch(e){try{applyCloudData(current)}catch(rollbackError){console.error('Cloud safety restore rollback failed',rollbackError)}throw e;}
     setStatus('✅ Safety copy restored · reloading…','connected');setTimeout(()=>location.reload(),500);
