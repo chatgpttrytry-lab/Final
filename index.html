@@ -15720,6 +15720,29 @@ body.dark #mf-modal .mf-dash-low td{background:#4a2b12!important;color:#fed7aa!i
 body.dark #mf-modal .mf-dash-both td{background:#282b55!important;color:#c7d2fe!important;border-color:#4f56a3!important}
 body.dark #mf-modal .mf-dash-level{background:rgba(10,16,28,.28);color:inherit}
 </style>
+
+<style id="calculator-cash-received-active-highlight">
+/* Scoped Cash Received focus highlight; day and night themes only. */
+body:not(.dark) #calc-qr-info .calc-qr-cash:focus-within{
+  background:#eff6ff!important;border:2px solid #2563eb!important;
+  box-shadow:0 0 0 3px rgba(37,99,235,.16)!important;
+}
+body:not(.dark) #calc-qr-info .calc-qr-cash:focus-within span{color:#1d4ed8!important}
+body:not(.dark) #calc-qr-info .calc-qr-cash:focus-within input{
+  background:#fff!important;border-color:#60a5fa!important;color:#1d4ed8!important;
+}
+body.dark #calc-qr-info .calc-qr-cash:focus-within{
+  background:#172f49!important;border:2px solid #60a5fa!important;
+  box-shadow:0 0 0 3px rgba(96,165,250,.20)!important;
+}
+body.dark #calc-qr-info .calc-qr-cash:focus-within span{color:#bfdbfe!important}
+body.dark #calc-qr-info .calc-qr-cash:focus-within input{
+  background:#10243a!important;border-color:#60a5fa!important;color:#fff!important;
+}
+#calc-qr-info .calc-qr-cash:focus-within span::after{
+  content:" • ACTIVE";font-size:7px;font-weight:900;letter-spacing:0;
+}
+</style>
 </body>
 
 <style id="bs-sticker-content-fit-final">
