@@ -8780,15 +8780,13 @@ function closeBillingPaymentPopup(){
 function billingSuggestedCashAmounts(total){
   const amount=Math.max(0,Number(total)||0);
   if(amount<=0)return [];
-  let steps;
-  if(amount<10) steps=[5,10];
-  else if(amount<100) steps=[10,100];
-  else if(amount<1000) steps=[100,1000];
-  else if(amount<5000) steps=[500,1000];
-  else if(amount<10000) steps=[1000,5000];
-  else steps=[5000,10000];
-  const rounded=steps.map(step=>(Math.floor(amount/step)+1)*step);
-  return [...new Set([amount,...rounded].map(x=>Math.round(x*100)/100))];
+  const denominations=[10,20,50,100,200,500];
+  const suggestions=[amount];
+  // Include the next two ₹10 steps so amounts such as ₹270 are suggested.
+  const nextTen=Math.ceil((amount+0.0000001)/10)*10;
+  suggestions.push(nextTen,nextTen+10);
+  denominations.forEach(step=>suggestions.push(Math.ceil((amount+0.0000001)/step)*step));
+  return [...new Set(suggestions.map(x=>Math.round(x*100)/100))].sort((a,b)=>a-b);
 }
 function applyBillingSuggestedAmount(amount){
   const rec=document.getElementById('billing-popup-received');
