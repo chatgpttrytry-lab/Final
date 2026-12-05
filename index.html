@@ -634,7 +634,17 @@ body.modal-front-open{overflow:hidden!important}
   box-shadow:none!important;
 }
 </style>
-
+<style id="invoice-bill-barcode-css">
+.invoice-bill-barcode{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:7px auto 2px;padding:0 5px;text-align:center;page-break-inside:avoid;break-inside:avoid}
+.invoice-bill-barcode svg{display:block;width:100%;max-width:190px;height:38px;overflow:visible}
+.invoice-bill-barcode-code{font:700 9px/1.2 ui-monospace,monospace;letter-spacing:.7px;margin-top:2px;color:#000}
+.invoice-history-scan-btn{height:42px;border:1px solid var(--blue);border-radius:11px;background:var(--blue);color:#fff;font-size:12px;font-weight:900;padding:0 12px;white-space:nowrap}
+#invoice-barcode-scanner{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+#invoice-barcode-scanner.open{display:flex}#invoice-barcode-scanner .scanner-card{width:min(440px,100%);background:#fff;color:#111;border-radius:16px;padding:14px;box-sizing:border-box;text-align:center}
+#invoice-barcode-scanner video{width:100%;max-height:60vh;object-fit:cover;border-radius:10px;background:#111}
+#invoice-barcode-scanner button{margin:8px 4px 0;padding:10px 14px;border:0;border-radius:9px;font-weight:800}
+@media print{.invoice-bill-barcode{margin-top:7px;margin-bottom:0}.invoice-bill-barcode svg{max-width:48mm;height:10mm}.invoice-bill-barcode-code{font-size:8pt}}
+</style>
 <style id="invoice-studio-v2-css">
 /* Invoice Studio: Barcode Studio-style design/template/print workspace. */
 .invoice-studio-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface2);position:sticky;top:0;z-index:3}
@@ -1813,6 +1823,7 @@ body.dark #my-finance-overlay .mf-legend b{color:#e5edf7}
       <button class="clear-history" onclick="clearHistory()">Clear All</button>
     </div>
     <div class="history-search-wrap">
+      <button type="button" class="invoice-history-scan-btn" onclick="startInvoiceHistoryBarcodeScan()" aria-label="Scan invoice barcode">▦ SCAN</button>
       <input id="history-search" class="history-search" type="search" placeholder="🔍 Search Bill No / Item / Amount" autocomplete="off" oninput="renderHistory()" aria-label="Search invoice history">
       <button type="button" class="history-search-clear" onclick="clearHistorySearch()" aria-label="Clear bill search" title="Clear search">✕</button>
     </div>
@@ -1938,6 +1949,7 @@ body.dark #my-finance-overlay .mf-legend b{color:#e5edf7}
         <label class="invoice-studio-check"><input id="invoice-studio-col-qty" type="checkbox" checked> QTY</label>
         <label class="invoice-studio-check"><input id="invoice-studio-col-total" type="checkbox" checked> TOTAL</label>
         <label class="invoice-studio-check"><input id="invoice-studio-auto" type="checkbox" checked> AUTO PAPER FIT</label>
+        <label class="invoice-studio-check"><input id="invoice-studio-bill-barcode" type="checkbox" checked> BILL NO BARCODE</label>
       </div>
       <div style="margin-top:8px;font-size:9px;font-weight:900;color:var(--muted)">HEADER / FOOTER ORDER • DRAG OR USE ↑ ↓</div>
       <div class="invoice-header-order" id="invoice-studio-header-order"></div>
@@ -3688,6 +3700,18 @@ function historySearchMatches(item,q){
   ];
   return parts.some(v=>String(v??'').toLowerCase().includes(query));
 }
+let invoiceHistoryBarcodeStream=null;
+let invoiceHistoryBarcodeFrame=0;
+async function startInvoiceHistoryBarcodeScan(){
+  let overlay=document.getElementById('invoice-barcode-scanner');
+  if(!overlay){overlay=document.createElement('div');overlay.id='invoice-barcode-scanner';overlay.innerHTML='<div class=\"scanner-card\"><h3>SCAN INVOICE BARCODE</h3><video id=\"invoice-barcode-video\" autoplay muted playsinline></video><div id=\"invoice-barcode-scan-status\">Camera starting…</div><button type=\"button\" onclick=\"stopInvoiceHistoryBarcodeScan()\">CLOSE</button></div>';document.body.appendChild(overlay);}
+  overlay.classList.add('open');
+  if(!('BarcodeDetector' in window)){document.getElementById('invoice-barcode-scan-status').textContent='Code128 camera scanning is not supported here. Use manual Bill No search or a Bluetooth scanner.';return;}
+  try{const detector=new BarcodeDetector({formats:['code_128']});invoiceHistoryBarcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const video=document.getElementById('invoice-barcode-video');video.srcObject=invoiceHistoryBarcodeStream;await video.play();const scan=async()=>{if(!overlay.classList.contains('open')||!invoiceHistoryBarcodeStream)return;try{const found=await detector.detect(video);if(found.length){const value=String(found[0].rawValue||'').trim();if(value){stopInvoiceHistoryBarcodeScan();const match=getHistory().find(item=>String(item.bill||'').trim().toLowerCase()===value.toLowerCase());const search=document.getElementById('history-search');if(search)search.value=value;if(match){renderHistory();showDetails(match.id);}else{renderHistory();alert('No invoice found for Bill No: '+value);}return;}}}catch(e){}invoiceHistoryBarcodeFrame=requestAnimationFrame(scan);};invoiceHistoryBarcodeFrame=requestAnimationFrame(scan);}
+  catch(err){const status=document.getElementById('invoice-barcode-scan-status');if(status)status.textContent='Camera permission unavailable. Allow camera access or use manual Bill No search. '+(err.message||'');}
+}
+function stopInvoiceHistoryBarcodeScan(){if(invoiceHistoryBarcodeFrame)cancelAnimationFrame(invoiceHistoryBarcodeFrame);invoiceHistoryBarcodeFrame=0;if(invoiceHistoryBarcodeStream){invoiceHistoryBarcodeStream.getTracks().forEach(track=>track.stop());invoiceHistoryBarcodeStream=null;}const video=document.getElementById('invoice-barcode-video');if(video)video.srcObject=null;const overlay=document.getElementById('invoice-barcode-scanner');if(overlay)overlay.classList.remove('open');}
+
 function clearHistorySearch(){
   const el=document.getElementById('history-search');
   if(el){el.value='';renderHistory();el.focus();}
@@ -4049,7 +4073,7 @@ function editHistory(id){
     const savedDisplaySettings={...(saved.displaySettings||getInvoiceDisplaySettings(mode)),qr:(savedPaymentMode!=='Cash' && isValidUpiId(savedPaymentUpi)),paper:invoiceStudioEffectiveRead(mode).paper};
     const x={mrpTotal,billTotal,subtotal:mrpTotal,discount,total:billTotal,upi:savedPaymentUpi,paymentMode:savedPaymentMode,settingsMode:mode,displaySettings:savedDisplaySettings};
     setPrinterStatus('Printing saved bill…');
-    await writeBluetooth(makeCustomizedReceiptBytes(x));
+    await writeBluetooth(await makeCustomizedReceiptBytes(x));
     setPrinterStatus('Printed successfully','connected');
   }catch(err){setPrinterStatus('Print failed: '+(err.message||'Try reconnecting'),'error');}
 }
@@ -4735,7 +4759,7 @@ async function executeCalculatorPrint(includeQr){
     const total=billTotal;
     const calcStudio=invoiceStudioEffectiveRead('calculator'); const calcPaper=String(calcStudio.paper)==='80'?'80':'58'; const x={mrpTotal,billTotal,subtotal:mrpTotal,discount,total,upi:printUpi,settingsMode:'calculator',paymentMode:'Cash',calculatorQrChoice:!!includeQr,displaySettings:{...getInvoiceDisplaySettings('calculator'),...calcStudio,paper:calcPaper}};
     setPrinterStatus("Printing invoice ("+(calcPaper==='80'?'80mm / 3-inch':'58mm / 2-inch')+")…");
-    let invoiceBytes=makeCustomizedReceiptBytes(x);
+    let invoiceBytes=await makeCustomizedReceiptBytes(x);
     if(typeof window.couponVoucherAutoPrintEnabled==='function' && window.couponVoucherAutoPrintEnabled()){
       try{
         const tail=new Uint8Array([0x1b,0x64,0x05,0x1d,0x56,0x00]);
@@ -5176,7 +5200,7 @@ loadInvoiceDisplaySettings();
    INVOICE STUDIO V2 — branch-isolated templates, paper sizing,
    auto-fit columns, product-name modes and common physical preview.
    ================================================================ */
-const INVOICE_STUDIO_DEFAULT={paper:'58',nameMode:'auto',fit:'auto',decimal:'smart',autoFit:true,zoom:1,cols:{item:true,price:true,rate:true,qty:true,total:true},headerOrder:['shop','title','subtitle','meta'],footerOrder:['footer1','footer2','footer3'],headerAlign:{shop:'center',title:'center',subtitle:'center'},footerAlign:{footer1:'center',footer2:'center',footer3:'center'},shop:true,header:true,meta:true,items:true,summary:true,payment:true,upi:true,footer:true,qr:true};
+const INVOICE_STUDIO_DEFAULT={paper:'58',nameMode:'auto',fit:'auto',decimal:'smart',autoFit:true,billBarcode:true,zoom:1,cols:{item:true,price:true,rate:true,qty:true,total:true},headerOrder:['shop','title','subtitle','meta'],footerOrder:['footer1','footer2','footer3'],headerAlign:{shop:'center',title:'center',subtitle:'center'},footerAlign:{footer1:'center',footer2:'center',footer3:'center'},shop:true,header:true,meta:true,items:true,summary:true,payment:true,upi:true,footer:true,qr:true};
 const INVOICE_SYSTEM_TEMPLATE1_KEY='invoice-system-template1-v1';
 const INVOICE_SYSTEM_TEMPLATE1_ACTIVE_KEY='invoice-system-template1-active-v1';
 function invoiceStudioSystemTemplateKey(mode){return INVOICE_SYSTEM_TEMPLATE1_KEY+'-'+(mode==='billing'?'billing':'calculator');}
@@ -5206,6 +5230,7 @@ function invoiceStudioEffectiveRead(mode){
       // independent user settings for each Studio branch.
       const currentSettings=invoiceStudioRead(m);
       templateSettings.paper=(String(currentSettings.paper)==='80'?'80':'58');
+      templateSettings.billBarcode=currentSettings.billBarcode!==false;
       templateSettings.cols={...(templateSettings.cols||INVOICE_STUDIO_DEFAULT.cols),price:currentSettings.cols?.price!==false};
       return templateSettings;
     }
@@ -5314,8 +5339,8 @@ function invoiceStudioWrite(mode,st,persistMrp=false){
     }
   }catch(e){}
 }
-function invoiceStudioGet(){const m=invoiceCustomizationMode==='billing'?'billing':'calculator',base=invoiceStudioRead(m);const $=id=>document.getElementById(id);base.paper=$('invoice-studio-paper')?.value||base.paper;base.nameMode=$('invoice-studio-name-mode')?.value||base.nameMode;base.fit=$('invoice-studio-fit')?.value||base.fit;base.decimal=$('invoice-studio-decimal')?.value||base.decimal;base.autoFit=$('invoice-studio-auto')?.checked!==false;base.cols={item:$('invoice-studio-col-item')?.checked!==false,price:$('invoice-studio-col-price')?.checked!==false,rate:$('invoice-studio-col-rate')?.checked!==false,qty:$('invoice-studio-col-qty')?.checked!==false,total:$('invoice-studio-col-total')?.checked!==false};base.zoom=Number(base.zoom)||1;return base;}
-function invoiceStudioApply(st,renderLists=true){const $=id=>document.getElementById(id);st={...st,cols:{...INVOICE_STUDIO_DEFAULT.cols,...(st.cols||{})}};/* MRP visibility is independent per Studio: always restore it from the active branch's own persistent key, never from a shared/template snapshot. */try{const savedMrp=localStorage.getItem(invoiceStudioMrpKey(invoiceCustomizationMode));if(savedMrp==='true'||savedMrp==='false')st.cols.price=savedMrp==='true';}catch(e){}if($('invoice-studio-paper'))$('invoice-studio-paper').value=st.paper||'58';if($('invoice-studio-name-mode'))$('invoice-studio-name-mode').value=st.nameMode||'auto';if($('invoice-studio-fit'))$('invoice-studio-fit').value=st.fit||'auto';if($('invoice-studio-decimal'))$('invoice-studio-decimal').value=st.decimal||'smart';if($('invoice-studio-auto'))$('invoice-studio-auto').checked=st.autoFit!==false;Object.entries(st.cols).forEach(([k,v])=>{const e=$('invoice-studio-col-'+k);if(e)e.checked=!!v;});const b=$('invoice-studio-template-branch');if(b)b.value=invoiceCustomizationMode==='billing'?'POS / Billing':'Calculator';const paper=$('invoice-live-physical-preview');if(paper){paper.classList.toggle('paper-58',String(st.paper)!=='80');paper.classList.toggle('paper-80',String(st.paper)==='80');paper.style.transform='scale('+(Number(st.zoom)||1)+')';paper.style.transformOrigin='top center';paper.style.marginBottom=((Number(st.zoom)||1)-1)*120+'px';}const status=$('invoice-studio-preview-status');if(status)status.textContent=(String(st.paper)==='80'?'80mm / 3-inch':'58mm / 2-inch')+' • branch-isolated physical receipt layout';if(renderLists)invoiceStudioRenderOrderLists(st);}
+function invoiceStudioGet(){const m=invoiceCustomizationMode==='billing'?'billing':'calculator',base=invoiceStudioRead(m);const $=id=>document.getElementById(id);base.paper=$('invoice-studio-paper')?.value||base.paper;base.nameMode=$('invoice-studio-name-mode')?.value||base.nameMode;base.fit=$('invoice-studio-fit')?.value||base.fit;base.decimal=$('invoice-studio-decimal')?.value||base.decimal;base.autoFit=$('invoice-studio-auto')?.checked!==false;base.billBarcode=$('invoice-studio-bill-barcode')?.checked!==false;base.cols={item:$('invoice-studio-col-item')?.checked!==false,price:$('invoice-studio-col-price')?.checked!==false,rate:$('invoice-studio-col-rate')?.checked!==false,qty:$('invoice-studio-col-qty')?.checked!==false,total:$('invoice-studio-col-total')?.checked!==false};base.zoom=Number(base.zoom)||1;return base;}
+function invoiceStudioApply(st,renderLists=true){const $=id=>document.getElementById(id);st={...st,cols:{...INVOICE_STUDIO_DEFAULT.cols,...(st.cols||{})}};/* MRP visibility is independent per Studio: always restore it from the active branch's own persistent key, never from a shared/template snapshot. */try{const savedMrp=localStorage.getItem(invoiceStudioMrpKey(invoiceCustomizationMode));if(savedMrp==='true'||savedMrp==='false')st.cols.price=savedMrp==='true';}catch(e){}if($('invoice-studio-paper'))$('invoice-studio-paper').value=st.paper||'58';if($('invoice-studio-name-mode'))$('invoice-studio-name-mode').value=st.nameMode||'auto';if($('invoice-studio-fit'))$('invoice-studio-fit').value=st.fit||'auto';if($('invoice-studio-decimal'))$('invoice-studio-decimal').value=st.decimal||'smart';if($('invoice-studio-auto'))$('invoice-studio-auto').checked=st.autoFit!==false;if($('invoice-studio-bill-barcode'))$('invoice-studio-bill-barcode').checked=st.billBarcode!==false;Object.entries(st.cols).forEach(([k,v])=>{const e=$('invoice-studio-col-'+k);if(e)e.checked=!!v;});const b=$('invoice-studio-template-branch');if(b)b.value=invoiceCustomizationMode==='billing'?'POS / Billing':'Calculator';const paper=$('invoice-live-physical-preview');if(paper){paper.classList.toggle('paper-58',String(st.paper)!=='80');paper.classList.toggle('paper-80',String(st.paper)==='80');paper.style.transform='scale('+(Number(st.zoom)||1)+')';paper.style.transformOrigin='top center';paper.style.marginBottom=((Number(st.zoom)||1)-1)*120+'px';}const status=$('invoice-studio-preview-status');if(status)status.textContent=(String(st.paper)==='80'?'80mm / 3-inch':'58mm / 2-inch')+' • branch-isolated physical receipt layout';if(renderLists)invoiceStudioRenderOrderLists(st);}
 function invoiceStudioRenderOrderLists(st){
   const alignLabel={left:'⬅ LEFT',center:'CENTER',right:'RIGHT ➡'};
   const make=(id,arr,labels,prefix)=>{
@@ -5489,6 +5514,11 @@ function invoiceStudioRenderPreview(){
         qrBox.textContent='QR ERROR';
       }
     }
+    // Bill No barcode uses the existing number only; no new identifier is generated.
+    const billLine=(text.match(/(?:BILL\s*NO\.?|BILL\s*#)\s*[:：]?\s*([^\s]+)/i)||[])[1] || (invoiceCustomizationMode==='billing'?(document.getElementById('invoice-bill-input')?.value||getSavedBillNo('billing')):(document.getElementById('calculator-bill-input')?.value||getSavedBillNo('calculator')));
+    if(previewSt.billBarcode!==false && billLine && typeof window.invoiceBillCode128Svg==='function'){
+      try{const bw=String(previewSt.paper||'58')==='80'?260:184;const wrap=document.createElement('div');wrap.className='invoice-bill-barcode';wrap.innerHTML=window.invoiceBillCode128Svg(billLine,bw,38)+'<div class=\"invoice-bill-barcode-code\"></div>';wrap.querySelector('.invoice-bill-barcode-code').textContent=billLine;target.appendChild(wrap);}catch(barcodeErr){console.warn('Invoice Bill No barcode preview:',barcodeErr);}
+    }
     try{
       if(typeof window.buildCouponVoucherPrintNode==='function' && typeof window.couponVoucherAutoPrintEnabled==='function' && window.couponVoucherAutoPrintEnabled()){
         const couponPreview=window.buildCouponVoucherPrintNode(String(previewSt.paper||'58')==='80'?'80':'58');
@@ -5564,7 +5594,7 @@ function invoiceStudioRememberPrinter(){try{const paper=invoiceStudioGet().paper
 function invoiceStudioTestPrint(){if(typeof testBluetoothPrinter==='function')testBluetoothPrinter();else if(typeof openPrinterPanel==='function')openPrinterPanel(true);}
 function invoiceStudioSetZoom(delta){const st=invoiceStudioGet();st.zoom=delta===0?1:Math.max(.6,Math.min(1.8,(Number(st.zoom)||1)+delta));invoiceStudioWrite(invoiceCustomizationMode,st);invoiceStudioApply(st);invoiceStudioRenderPreview();}
 function invoiceStudioInit(){const mode=invoiceCustomizationMode==='billing'?'billing':'calculator';invoiceStudioEnsureSystemTemplate(mode);let st=invoiceStudioEffectiveRead(mode);invoiceStudioApply(st,true);invoiceStudioLastSnapshot=JSON.stringify(invoiceStudioRead(mode));invoiceStudioRenderTemplates();invoiceStudioRefreshSystemTemplateButton();}
-['invoice-studio-paper','invoice-studio-name-mode','invoice-studio-fit','invoice-studio-decimal','invoice-studio-auto','invoice-studio-col-item','invoice-studio-col-price','invoice-studio-col-rate','invoice-studio-col-qty','invoice-studio-col-total'].forEach(id=>{document.addEventListener('change',e=>{if(e.target?.id===id)invoiceStudioPersist();});});
+['invoice-studio-paper','invoice-studio-name-mode','invoice-studio-fit','invoice-studio-decimal','invoice-studio-auto','invoice-studio-bill-barcode','invoice-studio-col-item','invoice-studio-col-price','invoice-studio-col-rate','invoice-studio-col-qty','invoice-studio-col-total'].forEach(id=>{document.addEventListener('change',e=>{if(e.target?.id===id)invoiceStudioPersist();});});
 function updateInvoiceRateLabels(){
   const billing=invoiceCustomizationMode==='billing';
   const studioRateCheck=document.getElementById('invoice-studio-col-rate');
@@ -5706,7 +5736,7 @@ async function printCustomizedInvoice(){
     saveInvoiceSettings(invoiceCustomizationMode);
     if(printerReady()){
       setPrinterStatus('Printing invoice…');
-      let invoiceBytes=makeCustomizedReceiptBytes(x);
+      let invoiceBytes=await makeCustomizedReceiptBytes(x);
       if(typeof window.couponVoucherAutoPrintEnabled==='function' && window.couponVoucherAutoPrintEnabled()){
         try{
           const paper=String(x.displaySettings?.paper||'58')==='80'?'80':'58';
@@ -5922,7 +5952,45 @@ function buildPhysicalInvoiceText(x){
   if(st.footer){lines.push('-'.repeat(W));const fa=st.footerAlign||{};const fo=(Array.isArray(st.footerOrder)&&st.footerOrder.length)?st.footerOrder:['footer1','footer2','footer3'];fo.forEach(k=>{if(k==='footer1'&&st.footer1)lines.push(invoiceStudioAlignLine(String(st.footer1),fa.footer1||'center',W));if(k==='footer2'&&st.footer2)lines.push(invoiceStudioAlignLine(String(st.footer2),fa.footer2||'center',W));if(k==='footer3'&&st.footer3)lines.push(invoiceStudioAlignLine(String(st.footer3),fa.footer3||'center',W));});}
   return wrapReceipt(lines.join('\n'),W);
 }
-function makeCustomizedReceiptBytes(x){
+async function buildBillNoEscPosRasterBarcode(billCode,paperWidth){
+  const code=String(billCode||'').trim();
+  if(!code || !/^[\x20-\x7E]+$/.test(code) || code.length>250) return new Uint8Array();
+  if(typeof window.invoiceBillCode128Svg!=='function') return new Uint8Array();
+  const maxWidth=String(paperWidth)==='80'?520:360;
+  const barHeight=72;
+  const svg=window.invoiceBillCode128Svg(code,maxWidth,barHeight);
+  const img=await new Promise((resolve,reject)=>{
+    const node=new Image();
+    node.onload=()=>resolve(node);
+    node.onerror=()=>reject(new Error('Bill No barcode image could not be prepared.'));
+    node.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  });
+  // Render to a 1-bit ESC/POS raster. This avoids printer-specific native
+  // Code128 command support, which was printing the number but not the bars.
+  const quiet=12;
+  const canvas=document.createElement('canvas');
+  canvas.width=img.naturalWidth+quiet*2;
+  canvas.height=img.naturalHeight;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(img,quiet,0);
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  const widthBytes=Math.ceil(canvas.width/8);
+  const raster=new Uint8Array(widthBytes*canvas.height);
+  for(let y=0;y<canvas.height;y++){
+    for(let x=0;x<canvas.width;x++){
+      const i=(y*canvas.width+x)*4;
+      if(pixels[i+3]>80 && (pixels[i]+pixels[i+1]+pixels[i+2])/3<180){
+        raster[y*widthBytes+(x>>3)]|=(0x80>>(x&7));
+      }
+    }
+  }
+  const w=canvas.width,h=canvas.height;
+  const rasterCommand=new Uint8Array([0x1d,0x76,0x30,0x00,widthBytes&0xff,(widthBytes>>8)&0xff,h&0xff,(h>>8)&0xff]);
+  return concatBytes(new Uint8Array([0x1b,0x61,0x01]),utf8('\n'),rasterCommand,raster,utf8('\n'+code+'\n'),new Uint8Array([0x1b,0x61,0x00]));
+}
+async function makeCustomizedReceiptBytes(x){
   const mode=(x&&x.settingsMode)?(x.settingsMode==='billing'?'billing':'calculator'):(invoiceCustomizationMode==='billing'?'billing':'calculator');
   try{loadInvoiceDisplaySettings(mode);}catch(e){}
   const st=invoiceStudioResolveFinalSettings(mode,(x&&x.displaySettings&&typeof x.displaySettings==='object')?x.displaySettings:getInvoiceDisplaySettings(mode));
@@ -5960,7 +6028,13 @@ function makeCustomizedReceiptBytes(x){
   }else{
     bodyParts.push(utf8(textNoQr));
   }
-  return concatBytes(init,boldOn,...bodyParts,boldOff,qrPart,feed,cut);
+  const billMatch=text.match(/(?:BILL\s*NO\.?|BILL\s*#)\s*[:：]?\s*([^\s]+)/i);
+  const billCode=String(billMatch?.[1]||(mode==='billing'?(document.getElementById('invoice-bill-input')?.value||getSavedBillNo('billing')):(document.getElementById('calculator-bill-input')?.value||getSavedBillNo('calculator')))||'').trim();
+  // Print Bill No as a 1-bit ESC/POS raster image for compatibility with
+  // generic 58/80mm thermal printers that ignore the native GS k Code128 command.
+  const billBarcodePart=st.billBarcode!==false?await buildBillNoEscPosRasterBarcode(billCode,st.paper):new Uint8Array();
+  const billingPhysicalBarcodeLineBreak=(mode==='billing'&&(qrPart.length||billBarcodePart.length))?utf8('\n'):new Uint8Array();
+  return concatBytes(init,boldOn,...bodyParts,boldOff,billingPhysicalBarcodeLineBreak,qrPart,billBarcodePart,feed,cut);
 }
 async function testBluetoothPrinter(){
   if(!printerReady()){setPrinterStatus("Connect a printer first","error");return;}
@@ -9229,6 +9303,8 @@ function browserPrintPOSInvoice(){
   printStyle.id='browser-print-paper-override';
   printStyle.textContent=`@media print{ @page{size:${paper}mm auto;margin:0!important} html,body{width:${paper}mm!important} #invoice-print-sheet{width:${paper}mm!important} }`;
   document.head.appendChild(printStyle);
+  let billBarcodePrintNode=null;
+  try{const sheet=document.getElementById('invoice-print-sheet');const code=String(document.getElementById('invoice-bill-input')?.value||getSavedBillNo('billing')||bill).trim();if(sheet&&code&&typeof window.invoiceBillCode128Svg==='function'){billBarcodePrintNode=document.createElement('div');billBarcodePrintNode.className='invoice-bill-barcode browser-print-bill-barcode';billBarcodePrintNode.innerHTML=window.invoiceBillCode128Svg(code,paper==='80'?260:184,38)+'<div class=\"invoice-bill-barcode-code\"></div>';billBarcodePrintNode.querySelector('.invoice-bill-barcode-code').textContent=code;sheet.appendChild(billBarcodePrintNode);}}catch(barcodeErr){console.warn('Browser invoice barcode:',barcodeErr);}
   let couponPrintNode=null;
   try{
     if(typeof window.buildCouponVoucherPrintNode==='function' && typeof window.couponVoucherAutoPrintEnabled==='function' && window.couponVoucherAutoPrintEnabled()){
@@ -9239,6 +9315,7 @@ function browserPrintPOSInvoice(){
   const cleanup=()=>{
     window.onafterprint=null;
     if(couponPrintNode&&couponPrintNode.parentNode)couponPrintNode.parentNode.removeChild(couponPrintNode);
+    if(billBarcodePrintNode&&billBarcodePrintNode.parentNode)billBarcodePrintNode.parentNode.removeChild(billBarcodePrintNode);
     printStyle.remove();
   };
   window.onafterprint=()=>{
@@ -9295,7 +9372,7 @@ async function printPOSInvoice58mm(saveHistory=true){
     const partyForInvoice=typeof getActiveBillingPartySnapshot==='function'?getActiveBillingPartySnapshot():null;
     const x={mrpTotal:mrp,billTotal:total,subtotal:mrp,discount,total,loyaltyRedeemAmount,paymentCharge,chargeTreatment:billingChargeTreatment,upi,paymentMode:billingPaymentMode,settingsMode:'billing',partyId:partyForInvoice?.id||'',partyName:partyForInvoice?.name||'',partyMobile:partyForInvoice?.mobile||'',displaySettings:{...getInvoiceDisplaySettings('billing'),...invoiceStudioEffectiveRead('billing'),paper:studioPaper}};
     setPrinterStatus('Printing POS invoice ('+(studioPaper==='80'?'80mm / 3-inch':'58mm / 2-inch')+')…');
-    let invoiceBytes=makeCustomizedReceiptBytes(x);
+    let invoiceBytes=await makeCustomizedReceiptBytes(x);
     if(typeof window.couponVoucherAutoPrintEnabled==='function' && window.couponVoucherAutoPrintEnabled()){
       try{
         const tail=new Uint8Array([0x1b,0x64,0x05,0x1d,0x56,0x00]);
@@ -10493,6 +10570,8 @@ window.bsLegacyPhysicalPrint=()=>{const dims=$('bs-size').value.split('x');docum
     const b=svgBars(pattern,w,h,0);
     return `<svg class="bs-barcode-svg" xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="0 0 ${b.w} ${b.h}" preserveAspectRatio="none">${b.rects}</svg>`;
   }
+
+  window.invoiceBillCode128Svg=function(value,width,height){return svgCode128(String(value??''),width,height);};
 
   function validEAN13(v){
     let s=String(v||'').replace(/\D/g,'');
