@@ -4902,15 +4902,33 @@ function billNumberUsedAcrossWindows(bill,source='billing'){
 }
 function getUniqueBillNo(preferred,source='billing'){
   let bill=String(preferred||'').trim();
-  // Preserve this window's current unused number; new numbers use DDMMYYHHMMSS.
-  const looksLikeTimestamp=/^\d{12}(?:-\d{3})?$/.test(bill);
   const alreadyUsed=b=>billNumberUsedAcrossWindows(b,source);
-  if(!bill || !looksLikeTimestamp || alreadyUsed(bill)){
-    const base=getDailyNextBillNo(source);
-    bill=base;
-    if(alreadyUsed(bill)){
-      let n=1;
-      while(alreadyUsed(bill))bill=base+'-'+String(n++).padStart(3,'0');
+
+  // POS Billing: timestamp only (DDMMYYHHMMSS). Never append -001/-002.
+  // If the current second is already used, advance the timestamp by one second.
+  if(source!=='calculator'){
+    const match=bill.match(/^(\d{12})(?:-\d{3})?$/);
+    bill=match?match[1]:getDailyNextBillNo('billing');
+    const advanceTimestamp=stamp=>{
+      const d=stamp.slice(0,2),m=stamp.slice(2,4),y=stamp.slice(4,6);
+      const hh=stamp.slice(6,8),mm=stamp.slice(8,10),ss=stamp.slice(10,12);
+      const date=new Date(Date.UTC(2000+Number(y),Number(m)-1,Number(d),Number(hh),Number(mm),Number(ss))+1000);
+      const pad=n=>String(n).padStart(2,'0');
+      return pad(date.getUTCDate())+pad(date.getUTCMonth()+1)+
+        pad(date.getUTCFullYear()%100)+pad(date.getUTCHours())+
+        pad(date.getUTCMinutes())+pad(date.getUTCSeconds());
+    };
+    while(alreadyUsed(bill))bill=advanceTimestamp(bill);
+  }else{
+    // Calculator numbering remains unchanged.
+    const looksLikeTimestamp=/^\d{12}(?:-\d{3})?$/.test(bill);
+    if(!bill || !looksLikeTimestamp || alreadyUsed(bill)){
+      const base=getDailyNextBillNo(source);
+      bill=base;
+      if(alreadyUsed(bill)){
+        let n=1;
+        while(alreadyUsed(bill))bill=base+'-'+String(n++).padStart(3,'0');
+      }
     }
   }
   localStorage.setItem(currentBillKey(source),bill);
