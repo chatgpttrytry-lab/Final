@@ -6172,6 +6172,19 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
 .billing-payment-popup-change.due span,.billing-payment-popup-change.paid span,.billing-payment-popup-change.change span{color:inherit;opacity:.8}
 .billing-payment-popup-change span{font-size:10px;font-weight:900;color:var(--muted)}
 .billing-payment-popup-change b{font-size:20px;margin-top:5px}
+.billing-payment-popup-qr{margin-top:9px;width:100%;height:44px;border:1px solid #16a34a;border-radius:12px;background:#064e3b;color:#fff;font-size:14px;font-weight:900;cursor:pointer}
+.billing-payment-popup-qr:disabled{opacity:.45;cursor:not-allowed}
+.billing-payment-qr-popup{position:fixed;inset:0;z-index:10120;display:none;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:rgba(0,0,0,.88)}
+.billing-payment-qr-popup.open{display:flex}
+.billing-payment-qr-card{width:min(680px,100%);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;border-radius:22px;background:#fff;color:#111827;padding:clamp(14px,3vw,26px);display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 20px 70px rgba(0,0,0,.45);text-align:center}
+.billing-payment-qr-title{font-size:clamp(20px,4vw,28px);font-weight:1000;letter-spacing:.5px}
+.billing-payment-qr-amount{font-size:clamp(32px,7vw,48px);font-weight:1000;color:#047857;line-height:1.1}
+.billing-payment-qr-hint{font-size:12px;font-weight:900;color:#4b5563;letter-spacing:1px}
+.billing-payment-qr-code{width:min( min(82vw,440px), 58vh);height:min( min(82vw,440px), 58vh);min-width:210px;min-height:210px;display:flex;align-items:center;justify-content:center;background:#fff;padding:6px;box-sizing:border-box}
+.billing-payment-qr-code img,.billing-payment-qr-code canvas{width:100%!important;height:100%!important;object-fit:contain}
+.billing-payment-qr-upi{font-size:12px;color:#4b5563;overflow-wrap:anywhere}
+.billing-payment-qr-received{width:100%;max-width:420px;min-height:58px;margin-top:5px;border:0;border-radius:14px;background:#16a34a;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}
+@media(max-height:620px){.billing-payment-qr-card{gap:6px;padding:8px}.billing-payment-qr-code{width:min( min(76vw,400px), 52vh);height:min( min(76vw,400px), 52vh);min-width:170px;min-height:170px}.billing-payment-qr-received{min-height:48px}}
 .billing-payment-popup-mode{margin-top:10px;width:100%;height:44px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font-size:13px;font-weight:900;cursor:pointer}
 .billing-payment-popup-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .billing-payment-popup-actions button{height:44px;border:0;border-radius:12px;font-size:13px;font-weight:900;cursor:pointer}
@@ -6349,12 +6362,23 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
       <div id="billing-payment-suggestion-list" class="billing-payment-suggestion-list"></div>
     </div>
     <button id="billing-popup-mode" class="billing-payment-popup-mode" type="button" onclick="openBillingPopupModePicker()">💳 Change Mode: Cash</button>
+    <button id="billing-popup-qr-button" class="billing-payment-popup-qr" type="button" onclick="openBillingPaymentQrPopup()">▦ QR – Remaining Amount</button>
     <div class="billing-payment-popup-actions" style="grid-template-columns:1fr">
       <button class="billing-payment-popup-ok" type="button" onclick="nextBillFromPaymentPopup()">✓ Save Bill + Payment &amp; Next Bill</button>
     </div>
     <div class="billing-payment-popup-actions" style="grid-template-columns:1fr">
       <button class="billing-payment-popup-cancel" type="button" onclick="addItemToCurrentInvoice()">➕ Add Item Invoice</button>
     </div>
+  </div>
+</div>
+<div id="billing-payment-qr-popup" class="billing-payment-qr-popup" aria-hidden="true" onclick="if(event.target===this)closeBillingPaymentQrPopup(true)">
+  <div class="billing-payment-qr-card" role="dialog" aria-modal="true" aria-labelledby="billing-payment-qr-title">
+    <div id="billing-payment-qr-title" class="billing-payment-qr-title">UPI PAYMENT</div>
+    <div id="billing-payment-qr-amount" class="billing-payment-qr-amount">₹ 0</div>
+    <div class="billing-payment-qr-hint">SCAN THIS QR TO PAY</div>
+    <div id="billing-payment-qr-code" class="billing-payment-qr-code"></div>
+    <div id="billing-payment-qr-upi" class="billing-payment-qr-upi"></div>
+    <button type="button" class="billing-payment-qr-received" onclick="confirmBillingQrPayment()">✓ PAYMENT RECEIVED</button>
   </div>
 </div>
 
@@ -8844,6 +8868,7 @@ function saveBillingBillOnly(showAlert=true){
       due:Math.max(0,total-(Number(billingReceived)||0)),
       paymentStatus:((Number(billingReceived)||0)>=total?'received':'pending'),
       receivedAt:(((Number(billingReceived)||0)>=total)?new Date().toISOString():null),
+      paymentEntries:getBillingPopupPaymentEntries(total),
       paymentUpiId:String(getPaymentUpiId()||''),
       paymentModeUpi:{Cash:String(billingCashUpi||''),UPI:String(billingUpiId||''),"Credit Card":String(billingCreditCardUpi||''),MDR:String(billingMdrUpi||'')},cashUpiId:String(billingCashUpi||''),
       paymentModeCharge:{"Credit Card":Number(billingCreditCardCharge)||0,MDR:Number(billingMdrCharge)||0},
@@ -8909,7 +8934,64 @@ function saveBillingBillOnly(showAlert=true){
   }
 }
 
+let billingPopupQrConfirmedAmount=0;
+let billingPopupQrCashAmount=0;
+function closeBillingPaymentQrPopup(closeDetails=false){
+  const qr=document.getElementById('billing-payment-qr-popup');
+  if(qr){qr.classList.remove('open');qr.setAttribute('aria-hidden','true');}
+  const box=document.getElementById('billing-payment-qr-code');
+  if(box)box.replaceChildren();
+  if(closeDetails)closeBillingPaymentPopup();
+}
+function openBillingPaymentQrPopup(){
+  const total=Math.max(0,Number(billingTotals().bill)||0);
+  const rec=Math.max(0,Number(document.getElementById('billing-popup-received')?.value)||0);
+  const due=Math.max(0,Math.round((total-rec)*100)/100);
+  const upi=String(billingUpiId||billingCashUpi||'').trim();
+  if(due<=0){alert('No remaining amount to pay.');return;}
+  if(!upi || (typeof isValidUpiId==='function'&&!isValidUpiId(upi))){alert('Please set a valid UPI ID in Billing Payment Settings first.');return;}
+  if(typeof QRCode==='undefined'){alert('QR generator is not available.');return;}
+  const overlay=document.getElementById('billing-payment-qr-popup');
+  const amountEl=document.getElementById('billing-payment-qr-amount');
+  const upiEl=document.getElementById('billing-payment-qr-upi');
+  const code=document.getElementById('billing-payment-qr-code');
+  if(!overlay||!code)return;
+  billingPopupQrCashAmount=Math.min(rec,total);
+  billingPopupQrConfirmedAmount=0;
+  amountEl.textContent=moneyShort(due);
+  upiEl.textContent='UPI ID: '+upi;
+  code.replaceChildren();
+  const payload=getBillingQrPayload(due,upi,'UPI',false);
+  new QRCode(code,{text:payload,width:360,height:360,correctLevel:QRCode.CorrectLevel.M});
+  overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
+}
+function confirmBillingQrPayment(){
+  const total=Math.max(0,Number(billingTotals().bill)||0);
+  const due=Math.max(0,Math.round((total-billingPopupQrCashAmount)*100)/100);
+  if(due<=0){closeBillingPaymentQrPopup(false);return;}
+  // Manual cashier confirmation: the customer says the QR payment is received.
+  billingPopupQrConfirmedAmount=due;
+  billingReceived=total;
+  const rec=document.getElementById('billing-popup-received');
+  if(rec)rec.value=String(total);
+  const hiddenRec=document.getElementById('billing-received');
+  if(hiddenRec)hiddenRec.value=String(total);
+  localStorage.setItem('upi-billing-received',String(total));
+  updateBillingPaymentPopup();
+  closeBillingPaymentQrPopup(false);
+}
+function getBillingPopupPaymentEntries(total){
+  const billTotal=Math.max(0,Number(total)||0);
+  const qrPaid=Math.max(0,Number(billingPopupQrConfirmedAmount)||0);
+  if(qrPaid>0){
+    const cash=Math.min(billTotal,Math.max(0,Number(billingPopupQrCashAmount)||0));
+    return [{mode:String(billingPaymentMode||'Cash'),amount:cash},{mode:'UPI',amount:qrPaid}].filter(x=>x.amount>0);
+  }
+  const received=Math.min(billTotal,Math.max(0,Number(billingReceived)||0));
+  return received>0?[{mode:String(billingPaymentMode||'Cash'),amount:received}]:[];
+}
 function closeBillingPaymentPopup(){
+  closeBillingPaymentQrPopup(false);
   const o=document.getElementById('billing-payment-popup');
   if(o){o.classList.remove('open');o.setAttribute('aria-hidden','true');}
   const p=document.getElementById('billing-popup-mode-picker');
@@ -8945,6 +9027,12 @@ function updateBillingPaymentPopup(){
   if(dueBox){
     dueBox.classList.remove('due','paid','change');
     dueBox.classList.add(diff<0?'due':(diff===0?'paid':'change'));
+  }
+  const qrButton=document.getElementById('billing-popup-qr-button');
+  if(qrButton){
+    const remaining=Math.max(0,Math.round((total-rec)*100)/100);
+    qrButton.disabled=remaining<=0;
+    qrButton.textContent=remaining>0?'▦ QR – '+moneyShort(remaining):'✓ No Remaining Due';
   }
   const wrap=document.getElementById('billing-payment-suggestions');
   const list=document.getElementById('billing-payment-suggestion-list');
@@ -16146,6 +16234,59 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-today-exp
 body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-today-purchase{--mf-card-bg:#713f12;--mf-card-border:#92400e;--mf-card-text:#fffbeb;--mf-card-label:#fde68a;--mf-card-muted:#fef3c7}
 body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-bills{--mf-card-bg:#7c2d12;--mf-card-border:#9a3412;--mf-card-text:#fff7ed;--mf-card-label:#fed7aa;--mf-card-muted:#ffedd5}
 </style>
+
+
+
+<!-- Calculator QR tap-to-zoom: isolated addition; existing calculator behavior is unchanged. -->
+<style id="calculator-qr-tap-zoom-style">
+#calculator-qr-zoom-overlay{
+  position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;
+  padding:22px;box-sizing:border-box;background:rgba(0,0,0,.84);touch-action:manipulation;
+}
+#calculator-qr-zoom-overlay.open{display:flex;}
+#calculator-qr-zoom-overlay .calculator-qr-zoom-image{
+  display:block;width:min(84vw,78vh,560px);height:auto;aspect-ratio:1/1;object-fit:contain;
+  background:#fff;padding:12px;border-radius:18px;box-sizing:border-box;
+  box-shadow:0 12px 48px rgba(0,0,0,.5);image-rendering:pixelated;
+}
+#calculator-qr-zoom-overlay .calculator-qr-zoom-hint{
+  position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;
+  color:#fff;text-align:center;font:600 13px system-ui,sans-serif;opacity:.85;pointer-events:none;
+}
+#qrcode.qr-box{cursor:zoom-in;touch-action:manipulation;}
+</style>
+<div id="calculator-qr-zoom-overlay" aria-hidden="true" role="button" aria-label="Close enlarged QR code">
+  <img class="calculator-qr-zoom-image" alt="Enlarged UPI payment QR code">
+  <div class="calculator-qr-zoom-hint">Tap anywhere to close</div>
+</div>
+<script id="calculator-qr-tap-to-zoom-script">
+(function(){
+  'use strict';
+  const qr=document.getElementById('qrcode');
+  const overlay=document.getElementById('calculator-qr-zoom-overlay');
+  const enlarged=overlay&&overlay.querySelector('.calculator-qr-zoom-image');
+  if(!qr||!overlay||!enlarged||qr.dataset.tapZoomReady==='1')return;
+  qr.dataset.tapZoomReady='1';
+  function closeZoom(){
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden','true');
+    enlarged.removeAttribute('src');
+  }
+  qr.addEventListener('click',function(){
+    const source=qr.querySelector('canvas, img');
+    if(!source)return;
+    try{
+      const src=source.tagName==='CANVAS'?source.toDataURL('image/png'):source.src;
+      if(!src)return;
+      enlarged.src=src;
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden','false');
+    }catch(e){}
+  });
+  overlay.addEventListener('click',closeZoom);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('open'))closeZoom();});
+})();
+</script>
 
 </body>
 
