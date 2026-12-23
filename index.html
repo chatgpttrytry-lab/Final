@@ -18076,3 +18076,218 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
   }
 }
 </style>
+
+<style id="calculator-portrait-responsive-touch-fit-fix">
+/* Calculator Billing Portrait only. All landscape, POS Billing and other modules are untouched. */
+@media (orientation:portrait) and (pointer:coarse) {
+  body:not(.home-mode) .app-container {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:minmax(160px,30dvh) 56px minmax(48px,8dvh) 44px minmax(0,1fr) !important;
+    gap:5px !important;
+    padding:6px !important;
+    width:100% !important;
+    height:calc(100dvh - 12px - env(safe-area-inset-bottom,0px)) !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+    align-items:stretch !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section {
+    min-height:0 !important; height:100% !important; padding:0 2px !important;
+    overflow:hidden !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .qr-card {
+    width:100% !important; height:100% !important; min-height:0 !important;
+    padding:7px !important; gap:4px !important; border-radius:16px !important;
+    grid-template-columns:minmax(0,40%) minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) auto auto !important;
+    grid-template-areas:"qr details" "amount details" "saved details" !important;
+    align-items:center !important; justify-items:stretch !important;
+    overflow:hidden !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .qr-card > .qr-box {
+    grid-area:qr !important; justify-self:center !important; align-self:center !important;
+    width:min(100%,210px) !important; max-width:210px !important; padding:5px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .qr-card > .qr-box canvas,
+  body:not(.home-mode) .app-container > .qr-section .qr-card > .qr-box img {
+    display:block !important; width:100% !important; height:auto !important;
+    aspect-ratio:1 / 1 !important; max-width:100% !important; object-fit:contain !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .qr-card > .amount-display {
+    grid-area:amount !important; width:100% !important; text-align:center !important;
+    font-size:clamp(17px,3.2vw,24px) !important; white-space:nowrap !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .qr-card > #calculator-bill-saved-status {
+    grid-area:saved !important; width:100% !important; min-height:22px !important;
+    height:22px !important; padding:2px 3px !important; font-size:8px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-info {
+    grid-area:details !important; width:100% !important; min-width:0 !important;
+    max-height:100% !important; gap:4px !important; overflow:hidden !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-approx-profit {
+    min-width:0 !important; padding:5px !important; gap:4px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-meta-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(3,minmax(0,auto)) !important; gap:4px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-meta,
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-cash,
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-refund {
+    min-width:0 !important; padding:4px 5px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-meta small,
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-cash span,
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-refund span { font-size:clamp(7px,1.8vw,9px) !important; }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-meta b { font-size:clamp(9px,2.3vw,12px) !important; }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-cash input {
+    width:55% !important; min-width:0 !important; height:32px !important; font-size:12px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-refund strong { font-size:clamp(15px,3.4vw,21px) !important; }
+  body:not(.home-mode) .app-container > .config-section {
+    min-height:0 !important; height:100% !important; padding:0 2px !important;
+    gap:7px !important; align-items:stretch !important;
+  }
+  body:not(.home-mode) .app-container > .config-section .input-group,
+  body:not(.home-mode) .app-container > .config-section .input-group input {
+    height:100% !important; min-height:46px !important; font-size:clamp(12px,3.5vw,15px) !important;
+  }
+  body:not(.home-mode) .app-container > .display-container {
+    min-height:0 !important; height:100% !important; flex:none !important;
+    padding:3px 12px !important; justify-content:center !important; overflow:hidden !important;
+  }
+  body:not(.home-mode) .app-container > .display-container .expression {
+    min-height:30px !important; max-height:6dvh !important;
+    font-size:clamp(22px,5.5vw,30px) !important;
+  }
+  body:not(.home-mode) .app-container > .display-container .result-preview { min-height:12px !important; }
+  body:not(.home-mode) .app-container > .calculator-window-shortcuts {
+    min-height:0 !important; height:100% !important; padding:0 2px !important;
+    gap:6px !important; align-items:stretch !important;
+  }
+  body:not(.home-mode) .app-container > .calculator-window-shortcuts button {
+    min-width:0 !important; min-height:40px !important; height:100% !important;
+    padding:3px 4px !important; font-size:clamp(9px,2.4vw,11px) !important;
+    line-height:1.1 !important; overflow-wrap:anywhere !important;
+  }
+  body:not(.home-mode) .app-container > .keypad {
+    min-height:0 !important; height:100% !important; padding:2px 5px 5px !important;
+    gap:6px !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(5,minmax(44px,1fr)) !important;
+    align-content:stretch !important;
+  }
+  body:not(.home-mode) .app-container > .keypad .btn {
+    width:100% !important; height:100% !important; min-height:44px !important;
+    min-width:0 !important; padding:0 2px !important; border-radius:13px !important;
+    font-size:clamp(20px,5.5vw,27px) !important; touch-action:manipulation !important;
+  }
+  body:not(.home-mode) .app-container > .keypad .btn-op,
+  body:not(.home-mode) .app-container > .keypad .btn-eq {
+    font-size:clamp(23px,6vw,30px) !important;
+  }
+}
+@media (orientation:portrait) and (pointer:coarse) and (max-height:600px) {
+  body:not(.home-mode) .app-container {
+    grid-template-rows:minmax(135px,25dvh) 48px 44px 40px minmax(0,1fr) !important;
+    gap:4px !important;
+  }
+  body:not(.home-mode) .app-container > .keypad { gap:4px !important; }
+  body:not(.home-mode) .app-container > .keypad .btn { min-height:40px !important; border-radius:10px !important; }
+  body:not(.home-mode) .app-container > .qr-section .qr-card { padding:5px !important; }
+}
+</style>
+
+<style id="calculator-portrait-qr-card-fit-correction">
+/* Portrait Calculator QR card only: keep the QR and bill details inside the blue card. */
+@media (orientation:portrait) and (pointer:coarse) {
+  body:not(.home-mode) .app-container > .qr-section {
+    min-height:0 !important;
+    height:100% !important;
+    overflow:visible !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section > .qr-card {
+    display:grid !important;
+    grid-template-columns:minmax(0,38%) minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) auto auto !important;
+    grid-template-areas:"qr details" "amount details" "saved details" !important;
+    align-items:center !important;
+    align-content:stretch !important;
+    justify-items:stretch !important;
+    box-sizing:border-box !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+    padding:6px !important;
+    gap:3px 7px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section > .qr-card > .qr-box {
+    grid-area:qr !important;
+    width:min(100%, 15dvh, 150px) !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    aspect-ratio:1 / 1 !important;
+    box-sizing:border-box !important;
+    padding:4px !important;
+    overflow:hidden !important;
+    justify-self:center !important;
+    align-self:center !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section > .qr-card > .qr-box canvas,
+  body:not(.home-mode) .app-container > .qr-section > .qr-card > .qr-box img {
+    display:block !important;
+    width:100% !important;
+    height:100% !important;
+    max-width:100% !important;
+    max-height:100% !important;
+    object-fit:contain !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section > .qr-card > .amount-display {
+    grid-area:amount !important;
+    align-self:start !important;
+    justify-self:stretch !important;
+    width:100% !important;
+    min-width:0 !important;
+    text-align:center !important;
+    font-size:clamp(14px,2.8vw,20px) !important;
+    line-height:1.15 !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section > .qr-card > #calculator-bill-saved-status {
+    grid-area:saved !important;
+    width:100% !important;
+    min-width:0 !important;
+    height:19px !important;
+    min-height:19px !important;
+    padding:1px 2px !important;
+    font-size:7px !important;
+    line-height:15px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section > .qr-card > .calc-qr-info {
+    grid-area:details !important;
+    align-self:stretch !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    max-height:100% !important;
+    overflow:hidden !important;
+    gap:3px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-approx-profit {
+    min-width:0 !important;
+    padding:4px 5px !important;
+    gap:3px !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-meta-grid {
+    min-height:0 !important;
+    gap:3px !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(3,minmax(0,1fr)) !important;
+  }
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-meta,
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-cash,
+  body:not(.home-mode) .app-container > .qr-section .calc-qr-refund {
+    min-width:0 !important;
+    padding:3px 4px !important;
+  }
+}
+</style>
