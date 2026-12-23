@@ -18050,3 +18050,19 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
 <style id="sa-home-lucky-flip-button-colour">
 #sa-home .sa-grid > .sa-card.sa-card-14{background:linear-gradient(135deg,#243b55,#7b5b19);border-color:#f0c96a}
 </style>
+
+
+<!-- Small-screen calculator keypad button sizing only -->
+<style id="calculator-small-screen-button-size-only">
+@media (max-width:700px) and (pointer:coarse) and (orientation:portrait) {
+  body:not(.home-mode) .app-container > .keypad .btn {
+    height:clamp(52px, 6vh, 68px) !important;
+    min-height:52px !important;
+    font-size:clamp(20px, 2.8vh, 25px) !important;
+  }
+  body:not(.home-mode) .app-container > .keypad .btn-op,
+  body:not(.home-mode) .app-container > .keypad .btn-eq {
+    font-size:clamp(22px, 3vh, 27px) !important;
+  }
+}
+</style>
