@@ -4259,8 +4259,17 @@ function schedulePrinterReconnect(delay){
     }
   },wait);
 }
-function detectPrinterModel(name){const n=String(name||'').toLowerCase().replace(/\s+/g,'');if(n.includes('kp306'))return 'KP306';if(n.includes('mt580p')||n.includes('mt580'))return 'MT580P';return '';}
-function defaultPaperForPrinter(model){return model==='KP306'?'80':model==='MT580P'?'58':'58';}
+function detectPrinterModel(name){
+  const raw=String(name||'').toLowerCase();
+  const n=raw.replace(/[\s_-]+/g,'');
+  if(n.includes('kp306'))return 'KP306';
+  if(n.includes('mt580p')||n.includes('mt580'))return 'MT580P';
+  // Use an explicit width in the advertised printer name when the model is generic.
+  if(/(?:80\s*mm|80mm|3\s*inch|3-inch|3inch|\b80\b)/i.test(raw))return 'GENERIC80';
+  if(/(?:58\s*mm|58mm|2\s*inch|2-inch|2inch|\b58\b)/i.test(raw))return 'GENERIC58';
+  return '';
+}
+function defaultPaperForPrinter(model){return model==='KP306'||model==='GENERIC80'?'80':'58';}
 function getPrinterPaperSize(model){const m=model||detectPrinterModel(btPrinter&&btPrinter.name)||localStorage.getItem(PRINTER_MODEL_KEY)||'';const d=defaultPaperForPrinter(m);try{const saved=JSON.parse(localStorage.getItem(PRINTER_PAPER_KEY)||'{}');return String(saved[m]||d)==='80'?'80':'58';}catch(e){return d;}}
 function savePrinterPaperSize(model,paper){if(!model)return;try{const saved=JSON.parse(localStorage.getItem(PRINTER_PAPER_KEY)||'{}');saved[model]=String(paper)==='80'?'80':'58';localStorage.setItem(PRINTER_PAPER_KEY,JSON.stringify(saved));}catch(e){}}
 function currentPrinterModel(){return detectPrinterModel(btPrinter&&btPrinter.name)||localStorage.getItem(PRINTER_MODEL_KEY)||'';}
@@ -4400,8 +4409,12 @@ async function attachBluetoothPrinter(device){
   // intentionally does not expose the hardware MAC address to web pages.
   localStorage.setItem(PRINTER_NAME_KEY,device.name||"Bluetooth printer");
   try{localStorage.setItem('upi-printer-device-profile-v1',JSON.stringify({name:device.name||"Bluetooth printer",deviceId:device.id,identifierType:'Web Bluetooth device.id',savedAt:new Date().toISOString()}));}catch(e){}
-  const model=detectPrinterModel(device.name);if(model)localStorage.setItem(PRINTER_MODEL_KEY,model);
+  const model=detectPrinterModel(device.name);
+  if(model)localStorage.setItem(PRINTER_MODEL_KEY,model);
+  else localStorage.removeItem(PRINTER_MODEL_KEY);
   const paper=getPrinterPaperSize(model);
+  // Apply the detected width to the active invoice settings as well as the selector.
+  setPrinterPaperSize(paper);
   setPrinterStatus("Connected: "+(device.name||"Bluetooth printer")+" • "+(paper==='80'?'80mm / 3-inch':'58mm / 2-inch'),"connected");
   syncPrinterPaperSelector();
   if(typeof refreshKnownBluetoothPrinters==='function')refreshKnownBluetoothPrinters();
@@ -4413,7 +4426,17 @@ async function connectSavedBluetoothPrinter(showStatus=true){
   if(window.AndroidPrinter&&typeof window.AndroidPrinter.connect==="function"){
     const saved=localStorage.getItem(PRINTER_DEVICE_ID_KEY)||"";
     if(saved){
-      try{const ok=window.AndroidPrinter.connect(saved);if(ok!==false){androidPrinterConnected=true;btPrinter={name:localStorage.getItem(PRINTER_NAME_KEY)||"Bluetooth printer"};if(showStatus)setPrinterStatus("Connected: "+btPrinter.name+" • MAC "+saved,"connected");return true;}}catch(e){}
+      try{
+        const ok=window.AndroidPrinter.connect(saved);
+        if(ok!==false){
+          androidPrinterConnected=true;btPrinter={name:localStorage.getItem(PRINTER_NAME_KEY)||"Bluetooth printer"};
+          const model=detectPrinterModel(btPrinter.name);
+          if(model)localStorage.setItem(PRINTER_MODEL_KEY,model);else localStorage.removeItem(PRINTER_MODEL_KEY);
+          const paper=getPrinterPaperSize(model);setPrinterPaperSize(paper);syncPrinterPaperSelector();
+          if(showStatus)setPrinterStatus("Connected: "+btPrinter.name+" • MAC "+saved+" • "+(paper==='80'?'80mm / 3-inch':'58mm / 2-inch'),"connected");
+          return true;
+        }
+      }catch(e){}
     }
   }
   if(!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=="function")return false;
@@ -4447,8 +4470,19 @@ async function connectBluetoothPrinter(){
     catch(e){setPrinterStatus("Android Bluetooth error: "+(e.message||e),"error");return;}
   }
   if(window.AndroidPrinter && typeof window.AndroidPrinter.connect==="function"){
-    try{const ok=await Promise.resolve(window.AndroidPrinter.connect());if(ok!==false){androidPrinterConnected=true;setPrinterStatus("Android printer connected","connected");return;}
-      androidPrinterConnected=false;}catch(e){}
+    try{
+      const ok=await Promise.resolve(window.AndroidPrinter.connect());
+      if(ok!==false){
+        androidPrinterConnected=true;
+        btPrinter={name:localStorage.getItem(PRINTER_NAME_KEY)||"Bluetooth printer"};
+        const model=detectPrinterModel(btPrinter.name);
+        if(model)localStorage.setItem(PRINTER_MODEL_KEY,model);else localStorage.removeItem(PRINTER_MODEL_KEY);
+        const paper=getPrinterPaperSize(model);setPrinterPaperSize(paper);syncPrinterPaperSelector();
+        setPrinterStatus("Android printer connected • "+(paper==='80'?'80mm / 3-inch':'58mm / 2-inch'),"connected");
+        return;
+      }
+      androidPrinterConnected=false;
+    }catch(e){}
   }
   if(!navigator.bluetooth){setPrinterStatus("Bluetooth is not available in this browser","error");return;}
   try{
@@ -4541,15 +4575,24 @@ async function connectAndroidPrinterDevice(device){
     localStorage.setItem(PRINTER_DEVICE_ID_KEY,device.address);
     localStorage.setItem(PRINTER_NAME_KEY,device.name||"Bluetooth printer");
     localStorage.setItem('upi-printer-device-profile-v1',JSON.stringify({name:device.name||"Bluetooth printer",deviceId:device.address,identifierType:'Bluetooth MAC address',savedAt:new Date().toISOString()}));
-    const model=detectPrinterModel(device.name);if(model)localStorage.setItem(PRINTER_MODEL_KEY,model);
-    setPrinterStatus("Connected: "+(device.name||"Bluetooth printer")+" • MAC "+device.address,"connected");
+    const model=detectPrinterModel(device.name);
+    if(model)localStorage.setItem(PRINTER_MODEL_KEY,model);
+    else localStorage.removeItem(PRINTER_MODEL_KEY);
+    const paper=getPrinterPaperSize(model);
+    setPrinterPaperSize(paper);
+    setPrinterStatus("Connected: "+(device.name||"Bluetooth printer")+" • MAC "+device.address+" • "+(paper==='80'?'80mm / 3-inch':'58mm / 2-inch'),"connected");
     syncPrinterPaperSelector();await refreshKnownBluetoothPrinters();return true;
   }catch(e){androidPrinterConnected=false;setPrinterStatus("Connection failed: "+(e.message||e),"error");return false;}
 }
 window.onAndroidPrinterConnected=function(name,address){
   androidPrinterConnected=true;btPrinter={name:name||"Bluetooth printer"};
   if(address){localStorage.setItem(PRINTER_DEVICE_ID_KEY,address);localStorage.setItem(PRINTER_NAME_KEY,name||"Bluetooth printer");}
-  setPrinterStatus("Connected: "+(name||"Bluetooth printer")+(address?" • MAC "+address:""),"connected");
+  const model=detectPrinterModel(name);
+  if(model)localStorage.setItem(PRINTER_MODEL_KEY,model);
+  else localStorage.removeItem(PRINTER_MODEL_KEY);
+  const paper=getPrinterPaperSize(model);
+  setPrinterPaperSize(paper);
+  setPrinterStatus("Connected: "+(name||"Bluetooth printer")+(address?" • MAC "+address:"")+" • "+(paper==='80'?'80mm / 3-inch':'58mm / 2-inch'),"connected");
   syncPrinterPaperSelector();refreshKnownBluetoothPrinters();
 };
 window.refreshKnownBluetoothPrinters=refreshKnownBluetoothPrinters;
