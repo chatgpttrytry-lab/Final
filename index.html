@@ -3743,6 +3743,8 @@ async function startInvoiceHistoryBarcodeScan(){
             const key=normalize(value);
             const match=getHistory().find(item=>normalize(item.bill)===key);
             if(match){
+              playScanSuccessSound();
+              try{if(navigator.vibrate)navigator.vibrate(55);}catch(e){}
               const search=document.getElementById('history-search');
               if(search)search.value=String(match.bill||value);
               stopInvoiceHistoryBarcodeScan();renderHistory();showDetails(match.id);return;
@@ -7970,9 +7972,22 @@ let billingCameraCropCanvas=null;
 const BILLING_CAMERA_COOLDOWN=900;
 const BILLING_CAMERA_REARM_MS=700;
 function billingCameraSetMessage(text){const el=document.getElementById('billing-camera-msg');if(el)el.textContent=text;}
+function playScanSuccessSound(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    const ac=new AC(),now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+    o.type='square';o.frequency.setValueAtTime(1150,now);o.frequency.setValueAtTime(1450,now+.13);
+    g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.18,now+.012);
+    g.gain.setValueAtTime(.18,now+.105);g.gain.setValueAtTime(.0001,now+.12);
+    g.gain.setValueAtTime(.0001,now+.14);g.gain.exponentialRampToValueAtTime(.18,now+.152);
+    g.gain.setValueAtTime(.18,now+.245);g.gain.exponentialRampToValueAtTime(.0001,now+.27);
+    o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+.28);
+    o.onended=()=>{try{ac.close()}catch(e){}};
+  }catch(e){}
+}
 function billingCameraFeedback(){
   try{if(navigator.vibrate)navigator.vibrate(55);}catch(e){}
-  try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){const ac=new AC(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.045;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.08);o.onended=()=>{try{ac.close()}catch(e){}};}}catch(e){}
+  playScanSuccessSound();
   const v=document.getElementById('billing-camera-view');if(v){v.classList.remove('scan-hit');void v.offsetWidth;v.classList.add('scan-hit');setTimeout(()=>v.classList.remove('scan-hit'),180);}
 }
 async function billingCameraToggleTorch(){
@@ -8195,8 +8210,8 @@ async function scanBillingCameraFrame(){
         billingCameraLastCodeAt=now;
         billingBarcodePendingNotFound='';
         const ok=processBillingBarcodeScan(code);
-        billingCameraFeedback();
         if(ok){
+          billingCameraFeedback();
           const item=findBillingItemByExactBarcode(code);
           billingCameraShowAdded(item);
           billingCameraSetMessage('✓ Added • Move barcode away → READY');
