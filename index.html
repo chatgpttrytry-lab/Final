@@ -3709,6 +3709,7 @@ function historySearchMatches(item,q){
 let invoiceHistoryBarcodeStream=null;
 let invoiceHistoryBarcodeFrame=0;
 async function startInvoiceHistoryBarcodeScan(){
+  unlockScanAudio();
   let overlay=document.getElementById('invoice-barcode-scanner');
   if(!overlay){overlay=document.createElement('div');overlay.id='invoice-barcode-scanner';overlay.innerHTML='<div class=\"scanner-card\"><h3>SCAN INVOICE BARCODE</h3><video id=\"invoice-barcode-video\" autoplay muted playsinline></video><div id=\"invoice-barcode-scan-status\">Camera starting…</div><button type=\"button\" onclick=\"stopInvoiceHistoryBarcodeScan()\">CLOSE</button></div>';document.body.appendChild(overlay);}
   overlay.classList.add('open');
@@ -7972,17 +7973,31 @@ let billingCameraCropCanvas=null;
 const BILLING_CAMERA_COOLDOWN=900;
 const BILLING_CAMERA_REARM_MS=700;
 function billingCameraSetMessage(text){const el=document.getElementById('billing-camera-msg');if(el)el.textContent=text;}
+let scanAudioContext=null;
+function unlockScanAudio(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!scanAudioContext)scanAudioContext=new AC();
+    if(scanAudioContext.state==='suspended')scanAudioContext.resume().catch(()=>{});
+  }catch(e){}
+}
 function playScanSuccessSound(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    const ac=new AC(),now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
-    o.type='square';o.frequency.setValueAtTime(1150,now);o.frequency.setValueAtTime(1450,now+.13);
-    g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.18,now+.012);
-    g.gain.setValueAtTime(.18,now+.105);g.gain.setValueAtTime(.0001,now+.12);
-    g.gain.setValueAtTime(.0001,now+.14);g.gain.exponentialRampToValueAtTime(.18,now+.152);
-    g.gain.setValueAtTime(.18,now+.245);g.gain.exponentialRampToValueAtTime(.0001,now+.27);
-    o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+.28);
-    o.onended=()=>{try{ac.close()}catch(e){}};
+    if(!scanAudioContext)scanAudioContext=new AC();
+    const play=()=>{
+      try{
+        const ac=scanAudioContext,now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+        o.type='square';o.frequency.setValueAtTime(1150,now);o.frequency.setValueAtTime(1450,now+.13);
+        g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.32,now+.012);
+        g.gain.setValueAtTime(.32,now+.105);g.gain.setValueAtTime(.0001,now+.12);
+        g.gain.setValueAtTime(.0001,now+.14);g.gain.exponentialRampToValueAtTime(.32,now+.152);
+        g.gain.setValueAtTime(.32,now+.245);g.gain.exponentialRampToValueAtTime(.0001,now+.27);
+        o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+.28);
+      }catch(e){}
+    };
+    if(scanAudioContext.state==='running')play();
+    else scanAudioContext.resume().then(play).catch(()=>{});
   }catch(e){}
 }
 function billingCameraFeedback(){
@@ -8130,6 +8145,7 @@ function closeBillingCameraScanner(){
   try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}catch(e){}
 }
 async function openBillingCameraScanner(){
+  unlockScanAudio();
   const overlay=document.getElementById('billing-camera-overlay'),video=document.getElementById('billing-camera-video'),msg=document.getElementById('billing-camera-msg');
   if(!overlay||!video||!msg)return;
   overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
