@@ -6345,6 +6345,11 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
           <button class="db-small-btn" onclick="generateMissingDBBarcodes()">Generate Missing</button>
           <button class="db-small-btn" onclick="resetItemDatabase()">Reset XLS</button>
         </div>
+        <div class="db-search-row" style="margin-top:8px">
+          <button class="db-small-btn" type="button" onclick="backupItemDatabase()">⬇ Backup Items</button>
+          <button class="db-small-btn" type="button" onclick="document.getElementById('db-restore-file').click()">⬆ Restore Items</button>
+          <input id="db-restore-file" type="file" accept=".json,application/json" style="display:none" onchange="restoreItemDatabaseFromFile(event)">
+        </div>
         <div id="db-list" class="db-list"></div>
       </div>
       <div id="db-form-panel" style="display:none">
@@ -6858,6 +6863,45 @@ function resetItemDatabase(){
   if(!confirm("Reset item database to the original a1111.xls data? Your item edits will be removed."))return;
   localStorage.setItem(ITEM_DB_KEY,JSON.stringify(XLS_ITEM_DATA.map(x=>({...x}))));
   renderItemDatabase(); renderBillingSearch();
+}
+// Export/import only the Item Database. Billing, history, settings and other data are untouched.
+function backupItemDatabase(){
+  try{
+    const items=getItemDB();
+    const blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download='SATRUGHAN-ANNAPURNA-Item-Database-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    alert('Item Database backup downloaded successfully ('+items.length+' items).');
+  }catch(err){alert('Backup failed: '+(err?.message||err));}
+}
+async function restoreItemDatabaseFromFile(event){
+  const input=event?.target;
+  const file=input?.files?.[0];
+  if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    const items=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.items)?parsed.items:null);
+    if(!items||!items.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&String(x.name||'').trim())){
+      throw new Error('Invalid backup. Please select a valid Item Database JSON backup.');
+    }
+    const clean=items.map((x,i)=>({
+      id:Number.isFinite(Number(x.id))?Number(x.id):Date.now()+i,
+      code:String(x.code??''),name:String(x.name).trim(),
+      mrp:Number(x.mrp)||0,rate:Number(x.rate)||0,purchase:Number(x.purchase)||0,
+      tax:Number(x.tax)||0,taxInclusive:String(x.taxInclusive||'N')
+    }));
+    if(!confirm('Restore '+clean.length+' items from this backup? Current Item Database will be replaced. Billing, sales history and other app data will not be changed.'))return;
+    saveItemDB(clean);
+    itemDBPage=0;
+    const search=document.getElementById('db-search');if(search)search.value='';
+    renderItemDatabase();renderBillingSearch();
+    alert('Item Database restored successfully ('+clean.length+' items).');
+  }catch(err){alert('Restore failed: '+(err?.message||err));}
+  finally{if(input)input.value='';}
 }
 function moneyShort(v){return "₹ "+Math.round(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:0});}
 function renderItemDatabase(){
