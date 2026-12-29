@@ -17125,6 +17125,12 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
 #sa-customer-qr canvas,#sa-customer-qr img{width:min(100%,280px)!important;height:auto!important;aspect-ratio:1;object-fit:contain}
 #sa-customer-pay-note{font-size:12px;font-weight:800;color:#dbe7ff;max-width:340px;line-height:1.5}
 #sa-customer-link-state{position:absolute;left:12px;right:12px;bottom:12px;font-size:10px;color:#cbd5e1;opacity:.75}
+#sa-device-mode-overlay,#sa-barcode-scan-overlay{position:fixed;inset:0;z-index:2147483700;display:none;align-items:center;justify-content:center;padding:16px;background:#101a31;color:#fff;text-align:center}
+#sa-device-mode-overlay.open,#sa-barcode-scan-overlay.open{display:flex}
+#sa-device-mode-card{width:min(460px,100%);padding:18px;border:1px solid rgba(255,255,255,.18);border-radius:18px;background:#182744;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.sa-device-mode-choice{display:block;width:100%;min-height:58px;margin-top:10px;padding:12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:#243a60;color:#fff;font-size:14px;font-weight:900;text-align:left}
+#sa-barcode-video{display:block;width:100%;max-height:65dvh;object-fit:cover;background:#000;border-radius:12px;margin:12px 0}
+#sa-barcode-scan-card{width:min(480px,100%);padding:14px;border-radius:16px;background:#182744;color:#fff}
 @media(max-width:420px){.sa-cd-actions{grid-template-columns:1fr}#sa-settings-window{max-height:96dvh;border-radius:14px}.sa-settings-body{padding:10px}}
 </style>
 <div id="sa-settings-overlay" aria-hidden="true">
@@ -17166,8 +17172,8 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
     <p>Printer ON ଥିଲେ ମଧ୍ୟ Android/Bluetooth background restriction ଯୋଗୁଁ reconnect ବିଳମ୍ବ ହୋଇପାରେ।</p>
    </section>
    <section class="sa-setting-card">
-    <h3>📱 Customer Display — Hotspot + QR Pairing</h3>
-    <p>ଏହି feature ଦ୍ୱାରା ଦ୍ୱିତୀୟ mobile ରେ କେବଳ Invoice Amount ଓ Payment QR ଦେଖାଯିବ। Internet ଦରକାର ନାହିଁ; ଦୁଇଟି mobile ଏକେ Hotspot/Wi-Fi network ରେ ଥିବା ଦରକାର।</p>
+    <h3>📱 Secondary Mobile — Customer Display + Barcode Scanner</h3>
+    <p>ଦ୍ୱିତୀୟ mobile କୁ Customer Display Only, Barcode Scanner Only କିମ୍ବା Both mode ରେ ବ୍ୟବହାର କରନ୍ତୁ। Internet ଦରକାର ନାହିଁ; ଦୁଇଟି device ଏକେ Hotspot/Wi-Fi network ରେ ଥିବା ଦରକାର।</p>
     <p><b>ପ୍ରଥମେ:</b> Main mobile ରେ Hotspot ON କରନ୍ତୁ। Secondary mobile କୁ ସେହି Hotspot ରେ connect କରନ୍ତୁ। ଦୁଇଟି mobile ରେ ଏହି POS app ଖୋଲା ରଖନ୍ତୁ।</p>
     <div id="sa-cd-status" class="sa-cd-status">⚪ Not connected • Choose Main Phone or Customer Phone</div>
     <div class="sa-cd-actions">
@@ -17213,13 +17219,16 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
  <div id="sa-customer-shop">SATRUGHAN ANNAPURNA POS</div><div id="sa-customer-caption">PLEASE PAY</div>
  <div id="sa-customer-amount">₹ 0.00</div><div id="sa-customer-qr"><span style="color:#666;font-size:12px">Waiting for payment QR</span></div>
  <div id="sa-customer-pay-note">Scan the QR using any UPI app</div><div id="sa-customer-link-state">Waiting for connection…</div>
+ <div style="position:absolute;top:10px;left:10px;display:flex;gap:6px"><button type="button" class="sa-cd-btn" style="min-height:34px" onclick="saCDShowModePicker()">⇄ Mode</button><button id="sa-customer-scan-button" type="button" class="sa-cd-btn" style="min-height:34px" onclick="saCDStartBarcodeScan()">▦ Scan</button></div>
  <button type="button" class="sa-cd-btn" style="position:absolute;top:10px;right:10px;min-height:34px" onclick="saCDCloseCustomerScreen()">✕</button>
 </div>
+<div id="sa-device-mode-overlay" aria-hidden="true"><div id="sa-device-mode-card"><h2 style="margin:0 0 6px;font-size:21px">Choose Device Mode</h2><p style="margin:0;color:#cbd5e1;font-size:12px">Select how this secondary mobile should work.</p><button class="sa-device-mode-choice" type="button" onclick="saCDSetSecondaryMode('display')">🖥️ Customer Display Only <small style="display:block;margin-top:4px;font-weight:500;opacity:.8">Show bill amount and payment QR</small></button><button class="sa-device-mode-choice" type="button" onclick="saCDSetSecondaryMode('scanner')">▦ Barcode Scanner Only <small style="display:block;margin-top:4px;font-weight:500;opacity:.8">Scan items and send them to POS Billing</small></button><button class="sa-device-mode-choice" type="button" onclick="saCDSetSecondaryMode('both')">🔀 Both — Customer Display + Scanner <small style="display:block;margin-top:4px;font-weight:500;opacity:.8">Show customer bill and scan items on this phone</small></button><button class="sa-device-mode-choice" type="button" style="text-align:center;background:transparent" onclick="saCDHideModePicker()">Cancel</button></div></div>
+<div id="sa-barcode-scan-overlay" aria-hidden="true"><div id="sa-barcode-scan-card"><b style="font-size:17px">▦ Barcode Scanner</b><p id="sa-barcode-scan-status" style="font-size:12px;color:#cbd5e1;margin:7px 0">Point the rear camera at a product barcode.</p><video id="sa-barcode-video" playsinline muted></video><p style="font-size:11px;color:#cbd5e1">Keep the barcode inside the camera view. Scanned items are added on the main POS tablet.</p><div class="sa-cd-actions"><button class="sa-cd-btn" type="button" onclick="saCDStopBarcodeScan()">Stop Scanner</button><button class="sa-cd-btn" type="button" onclick="saCDShowModePicker()">Change Mode</button></div></div></div>
 <script id="sa-customer-display-addon-script">
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- let pc=null,channel=null,scanStream=null,scanTimer=0,scanCallback=null,scanFacing='environment',lastSent='',lastCustomerData=null,role='',secondaryRecoveryTimer=0;
+ let pc=null,channel=null,scanStream=null,scanTimer=0,scanCallback=null,scanFacing='environment',lastSent='',lastCustomerData=null,role='',secondaryRecoveryTimer=0,secondaryMode='',barcodeStream=null,barcodeTimer=0,lastBarcode='',lastBarcodeAt=0,barcodeDetector=null;
  const status=t=>{const e=$('sa-cd-status');if(e)e.textContent=t};
  window.updateDeviceSettingsStatus=function(){
   const el=$('sa-default-printer-status');if(!el)return;
@@ -17251,7 +17260,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
    status('🟢 Connected on local hotspot • Customer display is live');
    $('sa-cd-instruction').textContent='Connected. Current POS bill amount and the existing payment QR will update automatically.';
    if(role==='main')sendCurrentBill(true);
-   else if(role==='customer'&&lastCustomerData)renderCustomer(lastCustomerData);
+   else if(role==='customer'){if(secondaryMode)applySecondaryMode();else window.saCDShowModePicker();if(lastCustomerData&&secondaryMode!=='scanner')renderCustomer(lastCustomerData);}
    return;
   }
   if(state==='disconnected'){
@@ -17287,9 +17296,9 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
    status('🟢 Connected on local hotspot');
    $('sa-cd-instruction').textContent='Connected. Customer screen shows only invoice amount and payment QR.';
    if(role==='main')sendCurrentBill(true);
-   else if(role==='customer'&&lastCustomerData)renderCustomer(lastCustomerData);
+   else if(role==='customer'){if(secondaryMode)applySecondaryMode();else window.saCDShowModePicker();if(lastCustomerData&&secondaryMode!=='scanner')renderCustomer(lastCustomerData);}
   };
-  channel.onmessage=e=>{try{const data=JSON.parse(e.data);if(data&&data.type==='invoice')renderCustomer(data);}catch(err){}};
+  channel.onmessage=e=>{try{const data=JSON.parse(e.data);if(!data)return;if(data.type==='invoice'&&role==='customer'){lastCustomerData=data;if(secondaryMode==='display'||secondaryMode==='both')renderCustomer(data);}else if(data.type==='barcode'&&role==='main'){let ok=false,reason='';try{if(!$('billing-overlay')?.classList.contains('open'))reason='Open POS Billing on the main tablet first.';else if(typeof processBillingBarcodeScan!=='function')reason='POS barcode handler is unavailable.';else ok=!!processBillingBarcodeScan(data.code);if(!ok&&!reason)reason='Barcode not found in the item database.';}catch(err){reason=err.message||'Barcode could not be processed.';}try{channel?.send(JSON.stringify({type:'barcode-result',ok,code:String(data.code||''),message:ok?'Item added to POS Billing.':reason}));}catch(err){}}else if(data.type==='barcode-result'&&role==='customer'){const el=$('sa-barcode-scan-status');if(el)el.textContent=data.ok?'✓ '+data.message:'⚠ '+(data.message||'Scan failed');if(navigator.vibrate)navigator.vibrate(data.ok?45:[80,50,80]);}}catch(err){}};
   channel.onclose=()=>{
    status('🟠 Customer display data link interrupted • Checking local connection recovery…');
    if(role==='customer'&&lastCustomerData){const el=$('sa-customer-link-state');if(el)el.textContent='Connection interrupted • Waiting for recovery…';}
@@ -17312,6 +17321,30 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
  window.saCDSetCameraFacing=async function(facing){if(facing!=='user'&&facing!=='environment')return;if(scanFacing===facing)return;scanFacing=facing;updateCameraChoice();const callback=scanCallback;if(callback)await startScanner(callback);};
  async function startScanner(callback){saCDStopScanner();scanCallback=callback;updateCameraChoice();const overlay=$('sa-cd-camera-overlay'),video=$('sa-cd-video');overlay?.classList.add('open');overlay?.setAttribute('aria-hidden','false');if(!navigator.mediaDevices?.getUserMedia){$('sa-cd-camera-note').textContent='Camera is unavailable. Paste the QR code into the manual field instead.';return;}if(typeof BarcodeDetector!=='function'){$('sa-cd-camera-note').textContent='QR scanning is not supported by this browser. Paste the QR code into the manual field instead.';return;}try{const detector=new BarcodeDetector({formats:['qr_code']});scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:scanFacing}},audio:false});video.srcObject=scanStream;await video.play();$('sa-cd-camera-note').textContent=(scanFacing==='user'?'Front':'Back')+' camera active. Point the camera at the QR code.';const scan=async()=>{if(!scanStream)return;try{const hits=await detector.detect(video);if(hits&&hits.length&&hits[0].rawValue){const found=hits[0].rawValue,cb=scanCallback;saCDStopScanner();if(cb)await cb(found);return;}}catch(e){}scanTimer=requestAnimationFrame(scan);};scan();}catch(e){$('sa-cd-camera-note').textContent='Camera permission failed: '+(e.message||e)+'. Paste the QR code manually.';}}
  window.saCDStopScanner=function(){if(scanTimer)cancelAnimationFrame(scanTimer);scanTimer=0;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}const v=$('sa-cd-video');if(v)v.srcObject=null;$('sa-cd-camera-overlay')?.classList.remove('open');$('sa-cd-camera-overlay')?.setAttribute('aria-hidden','true');scanCallback=null;};
+ function applySecondaryMode(){
+  $('sa-device-mode-overlay')?.classList.remove('open');$('sa-device-mode-overlay')?.setAttribute('aria-hidden','true');
+  const scanButton=$('sa-customer-scan-button');if(scanButton)scanButton.style.display=secondaryMode==='both'?'':'none';
+  if(secondaryMode==='display'){window.saCDStopBarcodeScan();$('sa-customer-screen')?.classList.add('open');if(lastCustomerData)renderCustomer(lastCustomerData);}
+  else if(secondaryMode==='scanner'){$('sa-customer-screen')?.classList.remove('open');window.saCDStartBarcodeScan();}
+  else if(secondaryMode==='both'){$('sa-customer-screen')?.classList.add('open');if(lastCustomerData)renderCustomer(lastCustomerData);}
+ }
+ window.saCDShowModePicker=function(){if(role!=='customer')return;window.saCDStopBarcodeScan();$('sa-device-mode-overlay')?.classList.add('open');$('sa-device-mode-overlay')?.setAttribute('aria-hidden','false');};
+ window.saCDHideModePicker=function(){$('sa-device-mode-overlay')?.classList.remove('open');$('sa-device-mode-overlay')?.setAttribute('aria-hidden','true');};
+ window.saCDSetSecondaryMode=function(mode){if(!['display','scanner','both'].includes(mode))return;secondaryMode=mode;applySecondaryMode();};
+ window.saCDStartBarcodeScan=async function(){
+  if(role!=='customer'||!channel||channel.readyState!=='open'){const el=$('sa-barcode-scan-status');if(el)el.textContent='Connect to the main POS tablet first.';return;}
+  window.saCDStopBarcodeScan();const video=$('sa-barcode-video'),overlay=$('sa-barcode-scan-overlay');overlay?.classList.add('open');overlay?.setAttribute('aria-hidden','false');
+  if(!navigator.mediaDevices?.getUserMedia){$('sa-barcode-scan-status').textContent='Camera unavailable. Open this POS page over HTTPS and allow camera access.';return;}
+  if(typeof BarcodeDetector!=='function'){$('sa-barcode-scan-status').textContent='Barcode scanning is not supported in this browser. Use Chrome on Android with camera support.';return;}
+  try{
+   const wanted=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar'];
+   let formats=wanted;if(typeof BarcodeDetector.getSupportedFormats==='function'){const supported=await BarcodeDetector.getSupportedFormats();formats=wanted.filter(f=>supported.includes(f));}
+   if(!formats.length)throw new Error('This browser does not support common retail barcode formats.');
+   barcodeDetector=new BarcodeDetector({formats});barcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=barcodeStream;await video.play();$('sa-barcode-scan-status').textContent='Camera active • Point at a product barcode.';
+   const scan=async()=>{if(!barcodeStream)return;try{const hits=await barcodeDetector.detect(video),now=Date.now();if(hits&&hits.length){const code=String(hits[0].rawValue||'').trim();if(code){if(code!==lastBarcode||now-lastBarcodeAt>1200){lastBarcode=code;lastBarcodeAt=now;if(channel&&channel.readyState==='open'){channel.send(JSON.stringify({type:'barcode',code,scanId:now}));$('sa-barcode-scan-status').textContent='Sending '+code+' to main POS…';}else $('sa-barcode-scan-status').textContent='Connection lost. Reconnect to the main POS tablet.';}else lastBarcodeAt=now;}}else if(lastBarcode&&now-lastBarcodeAt>700){lastBarcode='';lastBarcodeAt=0;}}catch(err){}barcodeTimer=requestAnimationFrame(scan);};scan();
+  }catch(err){$('sa-barcode-scan-status').textContent='Could not start camera: '+(err.message||err);window.saCDStopBarcodeScan(false);}
+ };
+ window.saCDStopBarcodeScan=function(closeOverlay=true){if(barcodeTimer)cancelAnimationFrame(barcodeTimer);barcodeTimer=0;if(barcodeStream){barcodeStream.getTracks().forEach(t=>t.stop());barcodeStream=null;}barcodeDetector=null;const v=$('sa-barcode-video');if(v)v.srcObject=null;if(closeOverlay){$('sa-barcode-scan-overlay')?.classList.remove('open');$('sa-barcode-scan-overlay')?.setAttribute('aria-hidden','true');}};
  function currentInvoice(){
   let amount=0,mode='calculator',upi='',qr=null,shop='SATRUGHAN ANNAPURNA POS';
   const billingOpen=!!$('billing-overlay')?.classList.contains('open');
@@ -17350,7 +17383,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
  }
  function renderCustomer(data){
   if(!data||data.type!=='invoice')return;
-  lastCustomerData=data;
+  lastCustomerData=data;if(role==='customer'&&secondaryMode!=='display'&&secondaryMode!=='both')return;
   const shop=$('sa-customer-shop'),amountEl=$('sa-customer-amount'),noteEl=$('sa-customer-pay-note'),stateEl=$('sa-customer-link-state'),qrEl=$('sa-customer-qr'),screen=$('sa-customer-screen');
   if(shop)shop.textContent=String(data.shopName||'SATRUGHAN ANNAPURNA POS').slice(0,70);
   if(amountEl)amountEl.textContent='₹ '+(Number(data.amount)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -17362,7 +17395,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
  function customerDisconnected(){$('sa-customer-link-state').textContent='Connection lost • Ask cashier to reconnect';$('sa-customer-amount').textContent='—';$('sa-customer-qr').innerHTML='<span style="color:#666;font-size:12px">Disconnected</span>';}
  window.saCDOpenCustomerPreview=function(){const d=lastCustomerData||{amount:0,qrPayload:null,shopName:'SATRUGHAN ANNAPURNA POS'};renderCustomer(d);};
  window.saCDCloseCustomerScreen=function(){$('sa-customer-screen')?.classList.remove('open');};
- window.saCDDisconnect=function(){closePeer();role='';lastCustomerData=null;status('⚪ Disconnected • No secondary phone connected');$('sa-cd-instruction').textContent='Enable the Main Phone hotspot and pair again when ready.';$('sa-cd-qr').innerHTML='<span style="font-size:11px;color:#666">Pairing QR will appear here</span>';customerDisconnected();$('sa-customer-screen')?.classList.remove('open');};
+ window.saCDDisconnect=function(){window.saCDStopBarcodeScan();window.saCDHideModePicker();closePeer();role='';secondaryMode='';lastCustomerData=null;status('⚪ Disconnected • No secondary phone connected');$('sa-cd-instruction').textContent='Enable the Main Phone hotspot and pair again when ready.';$('sa-cd-qr').innerHTML='<span style="font-size:11px;color:#666">Pairing QR will appear here</span>';customerDisconnected();$('sa-customer-screen')?.classList.remove('open');};
  // Restore only saved device connections; billing and invoice behavior remain untouched.
  let printerRestoreRun=false;
  const waitForPrinterRetry=ms=>new Promise(resolve=>setTimeout(resolve,ms));
