@@ -9991,6 +9991,44 @@ async function printPOSInvoice58mm(saveHistory=true){
       await mirrorAll();
     }).catch(e=>{console.warn('Safe storage initialization failed',e);setStatus('💾 Local Save Active');});
   });
+
+  // Scheduled internal local backups: independent of the existing reminder and
+  // downloadable manual backup. Snapshots are stored in the existing safe DB.
+  const AUTO_LOCAL_KEY='sa-auto-local-backup-settings-v1';
+  const AUTO_LOCAL_PREFIX='__AUTO_LOCAL_BACKUP__:';
+  const AUTO_LOCAL_LAST='__AUTO_LOCAL_BACKUP_LAST_DAY__';
+  const autoLocalDefaults={enabled:false,time:'21:00'};
+  function readAutoLocalSettings(){try{return {...autoLocalDefaults,...JSON.parse(localStorage.getItem(AUTO_LOCAL_KEY)||'{}')}}catch(_){return {...autoLocalDefaults}}}
+  function autoLocalStatus(message){const el=document.getElementById('sa-auto-local-backup-status');if(el)el.textContent=message;}
+  function loadAutoLocalUI(){const v=readAutoLocalSettings(),en=document.getElementById('sa-auto-local-backup-enabled'),tm=document.getElementById('sa-auto-local-backup-time');if(en)en.checked=!!v.enabled;if(tm)tm.value=v.time||'21:00';if(v.enabled){const last=localStorage.getItem(AUTO_LOCAL_LAST);autoLocalStatus('Auto Backup ON · Daily at '+v.time+(last?' · Last backup '+last:' · No backup yet'));}else autoLocalStatus('Automatic backup is OFF');}
+  window.saSaveAutoLocalBackupSettings=function(){const v={enabled:!!document.getElementById('sa-auto-local-backup-enabled')?.checked,time:document.getElementById('sa-auto-local-backup-time')?.value||'21:00'};localStorage.setItem(AUTO_LOCAL_KEY,JSON.stringify(v));loadAutoLocalUI();if(v.enabled)checkAutoLocalBackup();};
+  window.saRunAutoLocalBackup=async function(manual){
+    try{
+      const now=new Date(),day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      const local=readLocalStorage();
+      const payload={app:'UPI POS',format:'UPI-POS-AUTO-LOCAL-BACKUP',version:1,createdAt:now.toISOString(),localStorage:local};
+      await queuedIdbPut(AUTO_LOCAL_PREFIX+now.getTime(),payload);
+      const db=await openDB();
+      await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),keys=[];const req=store.openCursor();req.onsuccess=()=>{const c=req.result;if(c){if(String(c.key).startsWith(AUTO_LOCAL_PREFIX))keys.push(c.key);c.continue();}else{keys.sort((a,b)=>Number(String(b).slice(AUTO_LOCAL_PREFIX.length))-Number(String(a).slice(AUTO_LOCAL_PREFIX.length)));keys.slice(7).forEach(k=>store.delete(k));}};req.onerror=()=>reject(req.error||new Error('Could not list backup history'));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not rotate automatic backups'));tx.onabort=()=>reject(tx.error||new Error('Automatic backup rotation aborted'));});
+      nativeSet.call(localStorage,AUTO_LOCAL_LAST,day);
+      autoLocalStatus('✅ '+(manual?'Backup saved':'Automatic backup saved')+' · '+now.toLocaleString());
+      return true;
+    }catch(e){console.error('Automatic local backup failed',e);autoLocalStatus('❌ Backup failed · '+(e.message||'Storage unavailable'));return false;}
+  };
+  let autoLocalCheckBusy=false;
+  async function checkAutoLocalBackup(){
+    if(autoLocalCheckBusy||document.visibilityState==='hidden')return;
+    const v=readAutoLocalSettings();if(!v.enabled)return;
+    const now=new Date(),parts=String(v.time||'21:00').split(':').map(Number),hh=parts[0]||0,mm=parts[1]||0;
+    if(now.getHours()<hh||(now.getHours()===hh&&now.getMinutes()<mm))return;
+    const day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+    if(localStorage.getItem(AUTO_LOCAL_LAST)===day)return;
+    autoLocalCheckBusy=true;try{await window.saRunAutoLocalBackup(false)}finally{autoLocalCheckBusy=false;}
+  }
+  document.addEventListener('DOMContentLoaded',loadAutoLocalUI);
+  window.addEventListener('load',()=>{loadAutoLocalUI();checkAutoLocalBackup()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAutoLocalBackup()});
+  setInterval(checkAutoLocalBackup,20000);
 })();
 </script>
 
@@ -17340,6 +17378,22 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
     <p>Pairing uses a direct WebRTC connection over the local hotspot. QR pairing is a two-way exchange: Main QR → Customer scan → Customer response QR → Main scan. The app cannot switch Android Hotspot ON automatically; please enable it in Android settings.</p>
    </section>
 
+   <section class="sa-setting-card" id="sa-auto-local-backup-card">
+    <h3>💾 Automatic Local Backup</h3>
+    <p>App ଖୋଲା ଥିଲେ ନିର୍ଦ୍ଧାରିତ ସମୟରେ ସମସ୍ତ POS data ର internal backup ନିଜେ save ହେବ। App ବନ୍ଦ ଥିଲେ ପରବର୍ତ୍ତୀ ଥର ଖୋଲିଲେ missed backup ନେବ।</p>
+    <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-weight:800;font-size:12px">
+     <span>Auto Local Backup ON/OFF</span><input id="sa-auto-local-backup-enabled" type="checkbox" style="width:22px;height:22px;accent-color:var(--blue)">
+    </label>
+    <label style="display:block;font-size:11px;font-weight:800;margin-top:5px">Backup time
+     <input id="sa-auto-local-backup-time" type="time" value="21:00" style="display:block;width:100%;height:42px;margin-top:5px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);padding:0 10px">
+    </label>
+    <div id="sa-auto-local-backup-status" class="sa-cd-status" style="margin-top:9px">Automatic backup is OFF</div>
+    <div class="sa-cd-actions">
+     <button class="sa-cd-btn primary" type="button" onclick="saSaveAutoLocalBackupSettings()">💾 Save Auto Backup</button>
+     <button class="sa-cd-btn" type="button" onclick="saRunAutoLocalBackup(true)">⬇ Backup Now</button>
+    </div>
+    <p>ଶେଷ 7ଟି automatic backup ଏହି device ର IndexedDB ରେ ରହିବ। JSON file download ପାଇଁ Backup All Data ବ୍ୟବହାର କରନ୍ତୁ।</p>
+   </section>
    <section class="sa-setting-card" id="sa-user-message-settings-card">
     <h3>💬 Message for User — After Bill Print</h3>
     <p>Bill successfully print ହେବା ପରେ POS screen ରେ ଆପଣଙ୍କ message ଦେଖାଯିବ। ଯେକୌଣସି language ରେ ଲେଖିପାରିବେ।</p>
