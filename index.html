@@ -8914,7 +8914,80 @@ function getActiveBillingPartySnapshot(){const id=partySelectedId();if(!id)retur
 function getInvoicePreviewPartySnapshot(x){if(String(x&&x.settingsMode||invoiceCustomizationMode||'')!=='billing')return x;const p=typeof getActiveBillingPartySnapshot==='function'?getActiveBillingPartySnapshot():null;if(!p)return x;return {...x,partyId:p.id||x.partyId||'',partyName:p.name||x.partyName||'',partyMobile:p.mobile||x.partyMobile||'',partyAddress:p.address||x.partyAddress||''};}
 function partyInit(){partyRefreshBillingSelector();}
 
-function saveBillingBillOnly(showAlert=true){
+
+// POS history archive: old completed bills live in IndexedDB, not localStorage.
+// This is intentionally isolated from Calculator, inventory, party, loyalty and UI workflows.
+(function(){
+  const DB='SATRUGHAN_POS_HISTORY_ARCHIVE_V1', STORE='bills';
+  let dbPromise;
+  function openArchiveDB(){
+    if(dbPromise)return dbPromise;
+    dbPromise=new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(new Error('IndexedDB is unavailable; cannot safely archive old bills.'));return;}
+      const req=indexedDB.open(DB,1);
+      req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>{dbPromise=null;reject(req.error||new Error('Could not open POS history archive.'));};
+      req.onblocked=()=>reject(new Error('POS history archive is blocked by another tab.'));
+    });
+    return dbPromise;
+  }
+  window.__posArchiveBillingHistory=async function(records){
+    if(!Array.isArray(records)||!records.length)return true;
+    const db=await openArchiveDB();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);
+      records.forEach((record,index)=>{
+        if(record && record.id!==undefined && record.id!==null){
+          const copy={...record,id:String(record.id)};
+          store.put(copy);
+        }
+      });
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not archive older POS bills.'));
+      tx.onabort=()=>reject(tx.error||new Error('POS bill archive transaction aborted.'));
+    });
+    return true;
+  };
+  window.__exportPosBillingArchive=async function(){
+    const db=await openArchiveDB();
+    const records=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).getAll();
+      req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error('Could not read archived bills.'));
+    });
+    const blob=new Blob([JSON.stringify({app:'SATRUGHAN ANNAPURNA POS',type:'POS BILL ARCHIVE',version:1,exportedAt:new Date().toISOString(),bills:records},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='pos-billing-archive-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    return records.length;
+  };
+  window.__updatePosArchiveButton=async function(){
+    const btn=document.getElementById('pos-archive-export');
+    if(!btn)return;
+    try{
+      const db=await openArchiveDB();
+      const count=await new Promise((resolve,reject)=>{
+        const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).count();
+        req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+      });
+      btn.textContent='🗄️ Archived Bills ('+count+')';
+      btn.disabled=count===0;
+    }catch(e){btn.textContent='🗄️ Archive unavailable';btn.disabled=true;}
+  };
+  window.exportPosBillingArchive=async function(){
+    try{const n=await window.__exportPosBillingArchive();alert(n+' archived POS bills exported successfully.');}
+    catch(e){alert('Archive export failed: '+(e.message||e));}
+  };
+  document.addEventListener('DOMContentLoaded',()=>{
+    const actions=document.querySelector('#history-overlay .history-header-actions');
+    if(actions&&!document.getElementById('pos-archive-export')){
+      const b=document.createElement('button');b.type='button';b.id='pos-archive-export';
+      b.className='recycle-btn';b.textContent='🗄️ Archived Bills';
+      b.title='Export older archived POS bills';b.onclick=window.exportPosBillingArchive;
+      actions.insertBefore(b,actions.firstChild);window.__updatePosArchiveButton();
+    }
+  });
+})();
+async function saveBillingBillOnly(showAlert=true){
   try{
     const items=getPOSBillingInvoiceItems();
     if(!items.length){alert('Add at least one item to the bill first.');return;}
@@ -8981,12 +9054,28 @@ function saveBillingBillOnly(showAlert=true){
 
     // Commit and verify the bill-history write before clearing the active cart.
     // A storage quota/security error must leave the current bill recoverable.
-    const historyPayload=JSON.stringify(history.slice(0,2000));
-    localStorage.setItem(POS_BILLING_HISTORY_KEY,historyPayload);
-    const verifiedHistory=JSON.parse(localStorage.getItem(POS_BILLING_HISTORY_KEY)||'null');
-    if(!Array.isArray(verifiedHistory) || !verifiedHistory.some(x=>String(x.id)===String(h.id))){
-      throw new Error('Bill history could not be verified in browser storage. Your current bill is still open.');
+    // Durable archive first, then keep only a compact recent window in localStorage.
+    // This avoids the browser's ~5 MB localStorage ceiling while retaining old bills.
+    const keepLimits=[500,250,100,50,20];
+    let committed=false, keptHistory=[];
+    for(const keep of keepLimits){
+      const recent=history.slice(0,keep);
+      const archived=history.slice(keep);
+      await window.__posArchiveBillingHistory(archived);
+      try{
+        localStorage.setItem(POS_BILLING_HISTORY_KEY,JSON.stringify(recent));
+        const verifiedHistory=JSON.parse(localStorage.getItem(POS_BILLING_HISTORY_KEY)||'null');
+        if(Array.isArray(verifiedHistory) && verifiedHistory.some(x=>String(x.id)===String(h.id))){
+          committed=true; keptHistory=verifiedHistory; break;
+        }
+      }catch(storageError){
+        if(storageError?.name!=='QuotaExceededError' && !/quota|storage full/i.test(String(storageError?.message||''))) throw storageError;
+      }
     }
+    if(!committed){
+      throw new Error('Device storage is full. The current bill is still open. Export your backup and free browser storage before retrying.');
+    }
+    try{window.__updatePosArchiveButton?.();}catch(e){}
     // Refresh the Previous Bill button only after a bill has been successfully saved.
     // This updates the displayed amount/number immediately without reacting to cart edits.
     try{if(typeof refreshPreviousBillingBillButton==='function')refreshPreviousBillingBillButton();}catch(refreshError){console.warn('Previous Bill button refresh failed',refreshError);}
@@ -9219,7 +9308,7 @@ function addItemToCurrentInvoice(){
   const st=document.getElementById('billing-edit-status');
   if(st)st.textContent='➕ Add item to current invoice';
 }
-function nextBillFromPaymentPopup(){
+async function nextBillFromPaymentPopup(){
   // Save the payment details AND the complete current invoice to History
   // before clearing the cart and starting the next bill.
   try{
@@ -9244,7 +9333,7 @@ function nextBillFromPaymentPopup(){
 
     // saveBillingBillOnly() writes the full invoice + payment information to
     // Invoice History, then clears the completed billing cart safely.
-    const saved=saveBillingBillOnly(false);
+    const saved=await saveBillingBillOnly(false);
     if(saved!==true){
       return;
     }
