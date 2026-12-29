@@ -6348,6 +6348,7 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
         <div class="db-search-row" style="margin-top:8px">
           <button class="db-small-btn" type="button" onclick="backupItemDatabase()">⬇ Backup Items</button>
           <button class="db-small-btn" type="button" onclick="document.getElementById('db-restore-file').click()">⬆ Restore Items</button>
+          <button class="db-small-btn" type="button" onclick="restoreItemDatabaseSafetyCopy()">↩ Restore Safety Copy</button>
           <input id="db-restore-file" type="file" accept=".json,application/json" style="display:none" onchange="restoreItemDatabaseFromFile(event)">
         </div>
         <div id="db-list" class="db-list"></div>
@@ -6686,8 +6687,12 @@ let dbEditingId = null;
 
 function getItemDB(){
   try{
-    const x=JSON.parse(localStorage.getItem(ITEM_DB_KEY)||"null");
-    if(Array.isArray(x) && x.length) return x;
+    const raw=localStorage.getItem(ITEM_DB_KEY);
+    if(raw!==null){
+      const x=JSON.parse(raw);
+      // An intentionally empty database is valid; only missing/corrupt storage is seeded.
+      if(Array.isArray(x)) return x;
+    }
   }catch(e){}
   const seeded=XLS_ITEM_DATA.map(x=>({...x}));
   localStorage.setItem(ITEM_DB_KEY,JSON.stringify(seeded));
@@ -6878,6 +6883,34 @@ function backupItemDatabase(){
     alert('Item Database backup downloaded successfully ('+items.length+' items).');
   }catch(err){alert('Backup failed: '+(err?.message||err));}
 }
+const ITEM_DB_SAFETY_KEY = "upi-item-database-safety-before-restore-v1";
+function validateAndNormalizeItemBackup(items){
+  if(!Array.isArray(items)) throw new Error('Invalid backup: item list is missing.');
+  const ids=new Set(),barcodes=new Set();
+  let nextId=Math.max(0,...items.map(x=>Number(x?.id)).filter(Number.isFinite))+1;
+  const clean=items.map((x,i)=>{
+    if(!x||typeof x!=='object'||Array.isArray(x)||!String(x.name||'').trim())
+      throw new Error('Invalid item at row '+(i+1)+': item name is required.');
+    let id=(x.id!==undefined&&x.id!==null&&String(x.id).trim()!==''&&Number.isFinite(Number(x.id)))?Number(x.id):nextId++;
+    if(ids.has(String(id))) throw new Error('Duplicate Item ID found: '+id+'.');
+    ids.add(String(id));
+    const code=String(x.code??'').trim();
+    const barcodeKey=code.toUpperCase();
+    if(barcodeKey&&barcodes.has(barcodeKey)) throw new Error('Duplicate barcode found: '+code+'.');
+    if(barcodeKey)barcodes.add(barcodeKey);
+    const numeric=(v)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
+    return {id,code,name:String(x.name).trim(),mrp:numeric(x.mrp),rate:numeric(x.rate),
+      purchase:numeric(x.purchase),tax:numeric(x.tax),taxInclusive:String(x.taxInclusive||'N')};
+  });
+  return clean;
+}
+function saveItemDatabaseSafetyCopy(){
+  const current=getItemDB();
+  const snapshot={version:1,savedAt:new Date().toISOString(),items:current};
+  // If this write fails (for example, storage is full), do not continue with restore.
+  localStorage.setItem(ITEM_DB_SAFETY_KEY,JSON.stringify(snapshot));
+  return current.length;
+}
 async function restoreItemDatabaseFromFile(event){
   const input=event?.target;
   const file=input?.files?.[0];
@@ -6885,23 +6918,30 @@ async function restoreItemDatabaseFromFile(event){
   try{
     const parsed=JSON.parse(await file.text());
     const items=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.items)?parsed.items:null);
-    if(!items||!items.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&String(x.name||'').trim())){
-      throw new Error('Invalid backup. Please select a valid Item Database JSON backup.');
-    }
-    const clean=items.map((x,i)=>({
-      id:Number.isFinite(Number(x.id))?Number(x.id):Date.now()+i,
-      code:String(x.code??''),name:String(x.name).trim(),
-      mrp:Number(x.mrp)||0,rate:Number(x.rate)||0,purchase:Number(x.purchase)||0,
-      tax:Number(x.tax)||0,taxInclusive:String(x.taxInclusive||'N')
-    }));
-    if(!confirm('Restore '+clean.length+' items from this backup? Current Item Database will be replaced. Billing, sales history and other app data will not be changed.'))return;
+    const clean=validateAndNormalizeItemBackup(items);
+    if(!confirm('Restore '+clean.length+' items from this backup? Current Item Database will first be saved as a safety copy. Billing, sales history and other app data will not be changed.'))return;
+    const safetyCount=saveItemDatabaseSafetyCopy();
     saveItemDB(clean);
     itemDBPage=0;
     const search=document.getElementById('db-search');if(search)search.value='';
     renderItemDatabase();renderBillingSearch();
-    alert('Item Database restored successfully ('+clean.length+' items).');
+    alert('Item Database restored successfully ('+clean.length+' items). Previous database safety copy saved ('+safetyCount+' items).');
   }catch(err){alert('Restore failed: '+(err?.message||err));}
   finally{if(input)input.value='';}
+}
+function restoreItemDatabaseSafetyCopy(){
+  try{
+    const snapshot=JSON.parse(localStorage.getItem(ITEM_DB_SAFETY_KEY)||'null');
+    if(!snapshot||!Array.isArray(snapshot.items))throw new Error('No valid Item Database safety copy is available.');
+    const clean=validateAndNormalizeItemBackup(snapshot.items);
+    if(!confirm('Restore the previous Item Database safety copy ('+clean.length+' items)? Current items will first be saved as a new safety copy.'))return;
+    saveItemDatabaseSafetyCopy();
+    saveItemDB(clean);
+    itemDBPage=0;
+    const search=document.getElementById('db-search');if(search)search.value='';
+    renderItemDatabase();renderBillingSearch();
+    alert('Previous Item Database safety copy restored successfully ('+clean.length+' items).');
+  }catch(err){alert('Safety restore failed: '+(err?.message||err));}
 }
 function moneyShort(v){return "₹ "+Math.round(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:0});}
 function renderItemDatabase(){
@@ -9869,6 +9909,68 @@ async function printPOSInvoice58mm(saveHistory=true){
   const ALL_KEY='__ALL_LOCALSTORAGE__';
   const PRE_RESTORE_KEY='__PRE_RESTORE_LOCALSTORAGE__';
   const MAX_BACKUP_BYTES=50*1024*1024;
+  // Explicit allow-list of POS-owned IndexedDB databases and stores. Other app
+  // databases are deliberately untouched so this backup patch cannot alter unrelated modules.
+  const POS_BACKUP_DATABASES=[
+    {name:'UPI_POS_BILLING_RECOVERY_DB_V1',stores:['recovery']},
+    {name:'SATRUGHAN_POS_HISTORY_ARCHIVE_V1',stores:['bills']},
+    {name:'saLuckyFlipImages',stores:['giftImages']},
+  ];
+  function idbRequest(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('IndexedDB request failed'));});}
+  async function capturePosIndexedDB(){
+    const result={schema:1,databases:[]};
+    if(!window.indexedDB)throw new Error('IndexedDB is unavailable; a complete POS backup cannot be created.');
+    if(typeof indexedDB.databases!=='function')throw new Error('This browser cannot safely list existing POS databases. Update Chrome before creating a complete backup.');
+    const existing=await indexedDB.databases();
+    for(const spec of POS_BACKUP_DATABASES){
+      if(!existing.some(x=>x.name===spec.name)){result.databases.push({name:spec.name,present:false,stores:[]});continue;}
+      let db;
+      try{db=await new Promise((resolve,reject)=>{const req=indexedDB.open(spec.name);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Could not open '+spec.name));req.onblocked=()=>reject(new Error(spec.name+' is blocked by another tab'));});}
+      catch(e){throw e;}
+      try{
+        const dbEntry={name:spec.name,present:true,stores:[]};
+        for(const storeName of spec.stores){
+          if(!db.objectStoreNames.contains(storeName))continue;
+          const rows=await new Promise((resolve,reject)=>{const tx=db.transaction(storeName,'readonly'),store=tx.objectStore(storeName),req=store.openCursor(),out=[];req.onsuccess=()=>{const c=req.result;if(c){out.push({key:c.key,value:c.value});c.continue();}else resolve(out)};req.onerror=()=>reject(req.error||new Error('Could not read '+spec.name+'/'+storeName));tx.onabort=()=>reject(tx.error||new Error('Could not read '+spec.name+'/'+storeName));});
+          const os=db.transaction(storeName,'readonly').objectStore(storeName);
+          dbEntry.stores.push({name:storeName,keyPath:os.keyPath,autoIncrement:os.autoIncrement,rows});
+        }
+        result.databases.push(dbEntry);
+      }finally{db.close();}
+    }
+    return result;
+  }
+  async function restorePosIndexedDB(snapshot){
+    if(!snapshot)return true; // Legacy JSON backups contained localStorage only.
+    if(!snapshot||snapshot.schema!==1||!Array.isArray(snapshot.databases))throw new Error('IndexedDB backup section is invalid.');
+    const seenDatabases=new Set();
+    for(const entry of snapshot.databases){
+      if(!entry||typeof entry.name!=='string'||seenDatabases.has(entry.name)||!Array.isArray(entry.stores))throw new Error('IndexedDB backup manifest is invalid.');
+      seenDatabases.add(entry.name);
+      const allowed=POS_BACKUP_DATABASES.find(x=>x.name===entry.name);
+      if(!allowed)throw new Error('Unknown backup database: '+entry.name);
+      const seenStores=new Set();
+      for(const savedStore of entry.stores){
+        if(!savedStore||typeof savedStore.name!=='string'||seenStores.has(savedStore.name)||!allowed.stores.includes(savedStore.name)||!Array.isArray(savedStore.rows))throw new Error('Invalid IndexedDB store backup: '+entry.name);
+        seenStores.add(savedStore.name);
+        for(const row of savedStore.rows)if(!row||!Object.prototype.hasOwnProperty.call(row,'key')||!Object.prototype.hasOwnProperty.call(row,'value'))throw new Error('Invalid record in '+entry.name+'/'+savedStore.name);
+      }
+    }
+    if(seenDatabases.size!==POS_BACKUP_DATABASES.length)throw new Error('IndexedDB backup is incomplete; refusing to restore partial POS data.');
+    for(const entry of snapshot.databases){
+      const spec=POS_BACKUP_DATABASES.find(x=>x.name===entry.name);if(!spec)throw new Error('Unknown backup database: '+entry.name);
+      if(entry.present!==true&&entry.present!==false)throw new Error('Invalid database presence flag: '+entry.name);
+      if(entry.present===false){const now=await indexedDB.databases();if(!now.some(x=>x.name===spec.name))continue;const existingDB=await new Promise((resolve,reject)=>{const req=indexedDB.open(spec.name);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Could not open '+spec.name));req.onblocked=()=>reject(new Error(spec.name+' is blocked by another tab'));});try{for(const sn of spec.stores){if(!existingDB.objectStoreNames.contains(sn))continue;await new Promise((resolve,reject)=>{const tx=existingDB.transaction(sn,'readwrite');tx.objectStore(sn).clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not clear '+spec.name+'/'+sn));tx.onabort=()=>reject(tx.error||new Error('Could not clear '+spec.name+'/'+sn));});}}finally{existingDB.close();}continue;}
+      let db=await new Promise((resolve,reject)=>{const req=indexedDB.open(spec.name);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Could not open '+spec.name));req.onblocked=()=>reject(new Error(spec.name+' is blocked by another tab'));});
+      const missing=spec.stores.filter(sn=>(entry.stores||[]).some(x=>x.name===sn)&&!db.objectStoreNames.contains(sn));
+      if(missing.length){const nextVersion=db.version+1;db.close();db=await new Promise((resolve,reject)=>{const req=indexedDB.open(spec.name,nextVersion);req.onupgradeneeded=()=>{const d=req.result;for(const sn of missing){const saved=(entry.stores||[]).find(x=>x.name===sn);d.createObjectStore(sn,saved&&saved.keyPath?{keyPath:saved.keyPath,autoIncrement:!!saved.autoIncrement}:undefined);}};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Could not upgrade '+spec.name));req.onblocked=()=>reject(new Error(spec.name+' is blocked by another tab'));});}
+      try{for(const storeName of spec.stores){if(!db.objectStoreNames.contains(storeName))continue;const st=(entry.stores||[]).find(x=>x.name===storeName);if(st&&!Array.isArray(st.rows))throw new Error('Invalid IndexedDB store backup: '+entry.name+'/'+storeName);if(st)for(const row of st.rows)if(!row||!Object.prototype.hasOwnProperty.call(row,'value'))throw new Error('Invalid record in '+storeName);await new Promise((resolve,reject)=>{const tx=db.transaction(storeName,'readwrite'),store=tx.objectStore(storeName);store.clear();if(st)for(const row of st.rows){if(store.keyPath!==null)store.put(row.value);else store.put(row.value,row.key);}tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Restore failed for '+entry.name+'/'+storeName));tx.onabort=()=>reject(tx.error||new Error('Restore aborted for '+entry.name+'/'+storeName));});}}
+      finally{db.close();}
+    }
+    return true;
+  }
+  window.__saCapturePosIndexedDB=capturePosIndexedDB;
+  window.__saRestorePosIndexedDB=restorePosIndexedDB;
   let dbPromise=null;
   let idbWriteQueue=Promise.resolve();
   let mirrorTimer=null;
@@ -9905,7 +10007,7 @@ async function printPOSInvoice58mm(saveHistory=true){
     if(!p||typeof p!=='object'||p.format!==format||!p.localStorage)throw new Error('Invalid UPI POS backup file.');
     if(p.app&&p.app!=='UPI POS'&&p.app!=='UPI POS RESTORE SAFETY')throw new Error('This backup belongs to a different application.');
     if(p.version!==undefined&&(!Number.isInteger(Number(p.version))||Number(p.version)<1))throw new Error('Unsupported backup version.');
-    return normalizeSnapshot(p.localStorage);
+    return {localStorage:normalizeSnapshot(p.localStorage),indexedDB:p.indexedDB||null};
   }
   function mirrorAll(){
     const data=readLocalStorage();
@@ -9937,7 +10039,7 @@ async function printPOSInvoice58mm(saveHistory=true){
   window.safeBackupData=async function(){
     try{
       const local=readLocalStorage();
-      const payload={app:'UPI POS',format:'UPI-POS-SAFE-BACKUP',version:1,createdAt:new Date().toISOString(),localStorage:local};
+      const payload={app:'UPI POS',format:'UPI-POS-SAFE-BACKUP',version:2,createdAt:new Date().toISOString(),localStorage:local,indexedDB:await capturePosIndexedDB()};
       const json=JSON.stringify(payload,null,2);
       const blob=new Blob([json],{type:'application/json'});
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='UPI_POS_SAFE_BACKUP_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
@@ -9954,9 +10056,9 @@ async function printPOSInvoice58mm(saveHistory=true){
         const p=JSON.parse(reader.result);
         const restored=validateBackup(p,'UPI-POS-SAFE-BACKUP');
         if(!confirm('Restore this backup? A safety copy of your current data will be saved first.'))return;
-        const current=readLocalStorage();
-        await queuedIdbPut(PRE_RESTORE_KEY,{app:'UPI POS RESTORE SAFETY',createdAt:new Date().toISOString(),localStorage:current});
-        applySnapshot(restored);
+        const current=readLocalStorage(),currentIndexedDB=await capturePosIndexedDB();
+        await queuedIdbPut(PRE_RESTORE_KEY,{app:'UPI POS RESTORE SAFETY',format:'UPI-POS-RESTORE-SAFETY',version:2,createdAt:new Date().toISOString(),localStorage:current,indexedDB:currentIndexedDB});
+        try{applySnapshot(restored.localStorage);await restorePosIndexedDB(restored.indexedDB);}catch(restoreError){try{applySnapshot(current);await restorePosIndexedDB(currentIndexedDB);}catch(rollbackError){console.error('Local restore rollback failed',rollbackError)}throw restoreError;}
         let mirrorOk=true;try{await mirrorAll();}catch(_){mirrorOk=false;}
         setStatus(mirrorOk?'✅ Data Restored · Safety Copy Saved':'✅ Data Restored · IndexedDB mirror unavailable');
         alert('✅ Data restored successfully. Your previous data is saved as a Safety Copy. The app will reload now.');
@@ -9971,9 +10073,9 @@ async function printPOSInvoice58mm(saveHistory=true){
       if(!snapshot||!snapshot.localStorage)throw new Error('No previous safety copy is available on this device.');
       const restored=normalizeSnapshot(snapshot.localStorage);
       if(!confirm('Restore the previous safety copy? Your current data will first be saved as the new safety copy.'))return;
-      const current=readLocalStorage();
-      await queuedIdbPut(PRE_RESTORE_KEY,{app:'UPI POS RESTORE SAFETY',createdAt:new Date().toISOString(),localStorage:current});
-      applySnapshot(restored);try{await mirrorAll();}catch(_){}
+      const current=readLocalStorage(),currentIndexedDB=await capturePosIndexedDB();
+      await queuedIdbPut(PRE_RESTORE_KEY,{app:'UPI POS RESTORE SAFETY',format:'UPI-POS-RESTORE-SAFETY',version:2,createdAt:new Date().toISOString(),localStorage:current,indexedDB:currentIndexedDB});
+      try{applySnapshot(restored);if(snapshot.indexedDB)await restorePosIndexedDB(snapshot.indexedDB);await mirrorAll();}catch(restoreError){try{applySnapshot(current);await restorePosIndexedDB(currentIndexedDB);await mirrorAll();}catch(rollbackError){console.error('Safety restore rollback failed',rollbackError)}throw restoreError;}
       alert('✅ Previous safety copy restored. The app will reload now.');location.reload();
     }catch(e){alert('Safety restore failed: '+e.message);}
   };
@@ -10006,7 +10108,7 @@ async function printPOSInvoice58mm(saveHistory=true){
     try{
       const now=new Date(),day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
       const local=readLocalStorage();
-      const payload={app:'UPI POS',format:'UPI-POS-AUTO-LOCAL-BACKUP',version:1,createdAt:now.toISOString(),localStorage:local};
+      const payload={app:'UPI POS',format:'UPI-POS-AUTO-LOCAL-BACKUP',version:2,createdAt:now.toISOString(),localStorage:local,indexedDB:await capturePosIndexedDB()};
       await queuedIdbPut(AUTO_LOCAL_PREFIX+now.getTime(),payload);
       const db=await openDB();
       await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),keys=[];const req=store.openCursor();req.onsuccess=()=>{const c=req.result;if(c){if(String(c.key).startsWith(AUTO_LOCAL_PREFIX))keys.push(c.key);c.continue();}else{keys.sort((a,b)=>Number(String(b).slice(AUTO_LOCAL_PREFIX.length))-Number(String(a).slice(AUTO_LOCAL_PREFIX.length)));keys.slice(7).forEach(k=>store.delete(k));}};req.onerror=()=>reject(req.error||new Error('Could not list backup history'));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not rotate automatic backups'));tx.onabort=()=>reject(tx.error||new Error('Automatic backup rotation aborted'));});
@@ -10359,7 +10461,7 @@ async function printPOSInvoice58mm(saveHistory=true){
         <button class="cloud-btn danger" type="button" onclick="cloudDisconnect()">Disconnect Google Account</button>
       </div>
       <button class="cloud-btn" type="button" onclick="cloudRestoreSafetySnapshot()">↩ Restore Safety Copy</button>
-      <div class="cloud-note">Cloud backup contains the POS app's saved localStorage data. Local Backup / Restore remains separate.</div>
+      <div class="cloud-note">Cloud backup includes saved POS localStorage and supported POS IndexedDB records. Local Backup / Restore remains separate.</div>
     </div>
   </div>
 </div>
@@ -10405,41 +10507,41 @@ async function readCloudSafetySnapshot(){
   });
 }
 function makeCloudSafetySnapshot(data){
-  return {app:'UPI POS RESTORE SAFETY',format:'UPI-POS-CLOUD-SAFETY',version:1,createdAt:new Date().toISOString(),localStorage:data};
+  return {app:'UPI POS RESTORE SAFETY',format:'UPI-POS-CLOUD-SAFETY',version:2,createdAt:new Date().toISOString(),localStorage:data.localStorage||data,indexedDB:data.indexedDB||null};
 }
 function $(id){return document.getElementById(id)} function save(k,v){localStorage.setItem(k,v)} function load(k){return localStorage.getItem(k)||''}
 function q(){try{return JSON.parse(load(QUEUE_KEY)||'null')||null}catch(_){return null}} function pendingCount(){return Number(q()?.count||0)} function hasPending(){return pendingCount()>0}
 function setStatus(t,kind){const e=$('cloudStatus');if(e){e.textContent=t;e.className='cloud-status'+(kind?' '+kind:'')}updateUI()}
 function updateUI(){const last=load(LAST_KEY),p=pendingCount(),lt=last?new Date(last).toLocaleString():'Never';if($('cloudLastBackup'))$('cloudLastBackup').textContent='Last backup: '+lt;if($('cloudPendingDetails'))$('cloudPendingDetails').textContent='⏳ Pending changes: '+p+(navigator.onLine?'':' · Offline');if($('cloudSyncInfo'))$('cloudSyncInfo').textContent='Last backup: '+lt+' · Pending: '+p;if($('cloudAutoBackup'))$('cloudAutoBackup').checked=load(AUTO_KEY)==='1'}
-function markPending(reason){let x=q()||{pending:true,count:0};x.pending=true;x.count=Math.max(1,Number(x.count||0)+1);x.reason=String(reason||x.reason||'sale');x.updatedAt=new Date().toISOString();save(QUEUE_KEY,JSON.stringify(x));updateUI()}
+function markPending(reason){let x=q()||{pending:true,count:0,revision:0};x.pending=true;x.revision=Math.max(Number(x.revision||0),Number(x.count||0))+1;x.count=x.revision;x.reason=String(reason||x.reason||'sale');x.updatedAt=new Date().toISOString();save(QUEUE_KEY,JSON.stringify(x));updateUI()}
 function clearPending(){localStorage.removeItem(QUEUE_KEY);updateUI()}
-function payload(){const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&! [CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))local[k]=localStorage.getItem(k)}return {app:'UPI POS',format:'UPI-POS-CLOUD-BACKUP',version:3,createdAt:new Date().toISOString(),localStorage:local}}
+async function payload(){const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&! [CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))local[k]=localStorage.getItem(k)}return {app:'UPI POS',format:'UPI-POS-CLOUD-BACKUP',version:4,createdAt:new Date().toISOString(),localStorage:local,indexedDB:await window.__saCapturePosIndexedDB()}}
 function showConnected(){ $('cloudConnectedArea')?.classList.remove('cloud-hide');$('cloudConnectBtn')?.classList.add('cloud-hide');updateUI() }
 function showDisconnected(){ $('cloudConnectedArea')?.classList.add('cloud-hide');$('cloudConnectBtn')?.classList.remove('cloud-hide');updateUI() }
 function ensureClientId(){const v=String($('cloudClientId')?.value||load(CLIENT_KEY)).trim();if(!v){alert('Google OAuth Client ID is required first.');return false}save(CLIENT_KEY,v);return true}
 function initTokenClient(){if(tokenClient)return tokenClient;if(!window.google?.accounts?.oauth2)return null;const id=load(CLIENT_KEY);if(!id)return null;tokenClient=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,include_granted_scopes:true,callback:resp=>{if(resp.error){tokenReady?.reject?.(new Error(resp.error_description||resp.error));tokenReady=null;setStatus('❌ Google permission failed','error');return}accessToken=resp.access_token||'';tokenReady?.resolve?.(accessToken);tokenReady=null;setStatus('🟢 Google Account connected','connected');showConnected();if(load(AUTO_KEY)==='1'&&hasPending())syncPendingBackup()}});return tokenClient}
 function requestToken(prompt){return new Promise((resolve,reject)=>{if(accessToken){resolve(accessToken);return}const c=initTokenClient();if(!c){reject(new Error('Google login library is not ready.'));return}tokenReady={resolve,reject};try{c.requestAccessToken({prompt:prompt||'consent'})}catch(e){tokenReady=null;reject(e)}})}
 async function api(url,opts){if(!accessToken)throw new Error('Google Account is not connected. Tap Connect Google Account.');const r=await fetch(url,{...opts,headers:{...(opts?.headers||{}),Authorization:'Bearer '+accessToken}});if(r.status===401){accessToken='';throw new Error('Google authorization expired. Tap Connect Google Account again.')}if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.error?.message||m}catch(_){}throw new Error(m)}return r.status===204?null:r.json()}
-async function ensureFolder(){const known=load(FOLDER_KEY);if(known)return known;const query="name='"+FOLDER_NAME+"' and mimeType='application/vnd.google-apps.folder' and trashed=false";const found=await api('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(query)+'&spaces=drive&fields=files(id,name)');if(found.files?.length){save(FOLDER_KEY,found.files[0].id);return found.files[0].id}const f=await api('https://www.googleapis.com/drive/v3/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER_NAME,mimeType:'application/vnd.google-apps.folder'})});save(FOLDER_KEY,f.id);return f.id}
+async function ensureFolder(){const known=load(FOLDER_KEY);if(known){try{const check=await api('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(known)+'?fields=id,mimeType,trashed');if(check?.id===known&&check.mimeType==='application/vnd.google-apps.folder'&&!check.trashed)return known;}catch(e){if(/authorization expired|not connected/i.test(e.message||''))throw e;}save(FOLDER_KEY,'');save(FILE_KEY,'');}const query="name='"+FOLDER_NAME+"' and mimeType='application/vnd.google-apps.folder' and trashed=false";const found=await api('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(query)+'&spaces=drive&fields=files(id,name)');if(found.files?.length){save(FOLDER_KEY,found.files[0].id);return found.files[0].id}const f=await api('https://www.googleapis.com/drive/v3/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER_NAME,mimeType:'application/vnd.google-apps.folder'})});save(FOLDER_KEY,f.id);return f.id}
 async function findBackup(folderId){const query="name='"+BACKUP_NAME+"' and '"+folderId+"' in parents and trashed=false";const r=await api('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(query)+'&spaces=drive&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)');return r.files?.[0]||null}
 async function uploadFile(folderId,name,data,existingId){const boundary='upiPosCloudBoundary'+Date.now()+Math.random().toString(36).slice(2),meta=existingId?{name,mimeType:'application/json'}:{name,mimeType:'application/json',parents:[folderId]},body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+boundary+'--',url=existingId?'https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(existingId)+'?uploadType=multipart&fields=id,name,modifiedTime':'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime';return api(url,{method:existingId?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body})}
 function addHistory(x){let a=[];try{a=JSON.parse(load(HISTORY_KEY)||'[]')}catch(_){}a.unshift(x);save(HISTORY_KEY,JSON.stringify(a.slice(0,KEEP_HISTORY)))}
 async function pruneHistory(folderId){try{const query="name contains '"+HISTORY_PREFIX+"' and '"+folderId+"' in parents and trashed=false";const r=await api('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(query)+'&spaces=drive&orderBy=createdTime desc&fields=files(id,name,createdTime)');for(const f of (r.files||[]).slice(KEEP_HISTORY))await api('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id),{method:'DELETE'})}catch(e){console.warn('Cloud history prune skipped',e)}}
-async function uploadBackup(){if(uploadRunning)return null;if(!accessToken)throw new Error('Google Account is not connected. Tap Connect Google Account first.');uploadRunning=true;try{setStatus(hasPending()?'⏳ Syncing pending cloud backup…':'⏳ Creating cloud backup…');const folder=await ensureFolder(),data=JSON.stringify(payload(),null,2),old=await findBackup(folder),res=await uploadFile(folder,BACKUP_NAME,data,old?.id);if(!res?.id)throw new Error('Google Drive did not return a backup file ID.');save(FILE_KEY,res.id);save(LAST_KEY,new Date().toISOString());const stamp=new Date().toISOString().replace(/[:.]/g,'-'),archive=await uploadFile(folder,HISTORY_PREFIX+stamp+'.json',data,null);addHistory({id:archive?.id||'',name:archive?.name||stamp,time:new Date().toISOString()});await pruneHistory(folder);clearPending();setStatus('✅ Cloud backup saved · history copy created','connected');return res}finally{uploadRunning=false}}
-async function syncPendingBackup(){if(load(AUTO_KEY)!=='1'||!hasPending()||!navigator.onLine||!accessToken)return false;try{await uploadBackup();return true}catch(e){setStatus('⏸️ Backup pending — '+e.message,'error');return false}}
+async function uploadBackup(){if(uploadRunning){setStatus('⏳ A cloud backup is already running; please wait.');return null;}if(!accessToken)throw new Error('Google Account is not connected. Tap Connect Google Account first.');uploadRunning=true;try{setStatus(hasPending()?'⏳ Syncing pending cloud backup…':'⏳ Creating cloud backup…');const queueAtStart=q(),revisionAtStart=queueAtStart?Number(queueAtStart.revision||queueAtStart.count||0):null,mutationAtStart=cloudLocalMutationRevision;const folder=await ensureFolder(),data=JSON.stringify(await payload(),null,2),old=await findBackup(folder),res=await uploadFile(folder,BACKUP_NAME,data,old?.id);if(!res?.id)throw new Error('Google Drive did not return a backup file ID.');save(FILE_KEY,res.id);save(LAST_KEY,new Date().toISOString());const stamp=new Date().toISOString().replace(/[:.]/g,'-'),archive=await uploadFile(folder,HISTORY_PREFIX+stamp+'.json',data,null);addHistory({id:archive?.id||'',name:archive?.name||stamp,time:new Date().toISOString()});await pruneHistory(folder);let latestQueue=q();if(cloudLocalMutationRevision!==mutationAtStart&&(!latestQueue||Number(latestQueue.revision||latestQueue.count||0)===(revisionAtStart??0))){markPending('changed_during_backup');latestQueue=q();}if((revisionAtStart===null&&!latestQueue)||(revisionAtStart!==null&&Number(latestQueue?.revision||latestQueue?.count||0)===revisionAtStart))clearPending();else updateUI();setStatus(hasPending()?'🟡 Cloud backup saved · newer changes still pending':'✅ Cloud backup saved · history copy created','connected');return res}finally{uploadRunning=false}}
+async function syncPendingBackup(){if(load(AUTO_KEY)!=='1'||!hasPending()||!navigator.onLine||!accessToken)return false;try{const result=await uploadBackup();return !!result}catch(e){setStatus('⏸️ Backup pending — '+e.message,'error');return false}}
 function validateCloudBackup(data){
   if(!data||data.app!=='UPI POS'||data.format!=='UPI-POS-CLOUD-BACKUP'||!data.localStorage||typeof data.localStorage!=='object'||Array.isArray(data.localStorage))throw new Error('Invalid UPI POS cloud backup.');
-  if(data.version!==undefined&&(!Number.isInteger(Number(data.version))||Number(data.version)<1||Number(data.version)>3))throw new Error('Unsupported cloud backup version.');
+  if(data.version!==undefined&&(!Number.isInteger(Number(data.version))||Number(data.version)<1||Number(data.version)>4))throw new Error('Unsupported cloud backup version.');
   const clean=Object.create(null);
   for(const k of Object.keys(data.localStorage)){
     if(!k||k.length>1024||k==='__proto__'||k==='prototype'||k==='constructor')throw new Error('Cloud backup contains an invalid data key.');
     const v=data.localStorage[k];if(typeof v!=='string'&&v!==null)throw new Error('Cloud backup contains an invalid value for: '+k);
     if(![CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))clean[k]=v===null?'':v;
   }
-  return clean;
+  return {localStorage:clean,indexedDB:data.indexedDB||null};
 }
-function captureCloudData(){const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&![CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))local[k]=localStorage.getItem(k)}return local}
-function applyCloudData(data){const keep=[CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY];cloudRestoreInProgress=true;try{Object.keys(data).forEach(k=>localStorage.setItem(k,String(data[k]??'')));Object.keys(localStorage).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(data,k)&&!keep.includes(k))localStorage.removeItem(k)});}finally{cloudRestoreInProgress=false;}}
+async function captureCloudData(){const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&![CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY].includes(k))local[k]=localStorage.getItem(k)}return {localStorage:local,indexedDB:await window.__saCapturePosIndexedDB()}}
+async function applyCloudData(data){const keep=[CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY];cloudRestoreInProgress=true;try{Object.keys(localStorage).forEach(k=>{if(!keep.includes(k)&&!Object.prototype.hasOwnProperty.call(data.localStorage,k))localStorage.removeItem(k)});Object.keys(data.localStorage).forEach(k=>localStorage.setItem(k,String(data.localStorage[k]??'')));await window.__saRestorePosIndexedDB(data.indexedDB);}finally{cloudRestoreInProgress=false;}}
 async function downloadBackup(){
   if(!accessToken)throw new Error('Google Account is not connected. Tap Connect Google Account first.');
   const folder=await ensureFolder(),f=await findBackup(folder);if(!f)throw new Error('No cloud backup found yet.');
@@ -10447,11 +10549,11 @@ async function downloadBackup(){
   const raw=await api('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');
   const restored=validateCloudBackup(raw);
   if(!confirm('Restore the latest Google Drive backup? Your current data will be saved as a Safety Copy first.'))return;
-  const current=captureCloudData();
+  const current=await captureCloudData();
   // Save the current state outside localStorage before changing any POS data.
   await saveCloudSafetySnapshot(makeCloudSafetySnapshot(current));
-  try{applyCloudData(restored);clearPending();}
-  catch(e){try{applyCloudData(current)}catch(rollbackError){console.error('Cloud restore rollback failed',rollbackError)}throw e;}
+  try{await applyCloudData(restored);clearPending();}
+  catch(e){try{await applyCloudData(current)}catch(rollbackError){console.error('Cloud restore rollback failed',rollbackError)}throw e;}
   setStatus('✅ Restore complete · safety copy saved · reloading…','connected');setTimeout(()=>location.reload(),500);
 }
 window.cloudRestoreSafetySnapshot=async function(){
@@ -10465,13 +10567,13 @@ window.cloudRestoreSafetySnapshot=async function(){
     }
     if(!snapshot)throw new Error('No Cloud Restore Safety Copy is available.');
     if(snapshot.app!=='UPI POS RESTORE SAFETY'||snapshot.format!=='UPI-POS-CLOUD-SAFETY'||!snapshot.localStorage)throw new Error('Safety copy is invalid.');
-    const restored=validateCloudBackup({app:'UPI POS',format:'UPI-POS-CLOUD-BACKUP',version:3,localStorage:snapshot.localStorage});
+    const restored=validateCloudBackup(snapshot.localStorage?{app:'UPI POS',format:'UPI-POS-CLOUD-BACKUP',version:snapshot.version||3,localStorage:snapshot.localStorage,indexedDB:snapshot.indexedDB}:snapshot);
     if(!confirm('Restore the previous Cloud Safety Copy? Your current data will be saved as the new Safety Copy.'))return;
-    const current=captureCloudData();
+    const current=await captureCloudData();
     // Rotate the safety copy in IndexedDB before restoring the selected snapshot.
     await saveCloudSafetySnapshot(makeCloudSafetySnapshot(current));
-    try{applyCloudData(restored);clearPending();}
-    catch(e){try{applyCloudData(current)}catch(rollbackError){console.error('Cloud safety restore rollback failed',rollbackError)}throw e;}
+    try{await applyCloudData(restored);clearPending();}
+    catch(e){try{await applyCloudData(current)}catch(rollbackError){console.error('Cloud safety restore rollback failed',rollbackError)}throw e;}
     setStatus('✅ Safety copy restored · reloading…','connected');setTimeout(()=>location.reload(),500);
   }catch(e){setStatus('❌ Safety restore failed: '+e.message,'error');alert('Safety restore failed: '+e.message);}
 };
@@ -10490,8 +10592,10 @@ window.addEventListener('online',()=>{if(load(AUTO_KEY)==='1'){if(accessToken&&h
 const CLOUD_INTERNAL_KEYS=new Set([CLIENT_KEY,AUTO_KEY,LAST_KEY,FOLDER_KEY,FILE_KEY,QUEUE_KEY,SNAPSHOT_KEY,HISTORY_KEY]);
 let cloudMutationTimer=null;
 let cloudRestoreInProgress=false;
+let cloudLocalMutationRevision=0;
 function cloudQueueAllLocalDataChanges(){
   if(cloudRestoreInProgress)return;
+  cloudLocalMutationRevision++;
   if(cloudMutationTimer)clearTimeout(cloudMutationTimer);
   cloudMutationTimer=setTimeout(()=>{
     cloudMutationTimer=null;
