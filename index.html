@@ -6859,8 +6859,9 @@ function closeBarcodeMatchDialog(){const el=document.getElementById('barcode-mat
 function selectBarcodeMatchProduct(id){const item=getItemDB().find(x=>String(x.id)===String(id));if(!item)return;const cb=barcodeMatchPending.onSelect;closeBarcodeMatchDialog();addDBItemToBilling(item.id);showBillingScanAddedFeedback(item);if(typeof cb==='function')cb(item);}
 let secondaryBarcodePendingChannel=null;
 function openBarcodeShiftFromDB(){const from=String(document.getElementById('db-edit-id')?.value||'');if(!from){alert('Save the product first.');return;}const db=getItemDB(),old=db.find(x=>String(x.id)===from);if(!old)return;const code=prompt('Enter the barcode to shift from '+old.name+':',old.code||itemActiveBarcodes(old)[0]||'');if(code===null||!String(code).trim())return;const target=prompt('Enter destination Product ID (shown in Item Database edit URL/list internal ID):');if(target===null)return;const dest=db.find(x=>String(x.id)===String(target).trim());if(!dest){alert('Destination Product ID not found.');return;}if(!confirm('Shift barcode '+code+' from '+old.name+' to '+dest.name+'? Old bills will remain unchanged.'))return;const norm=String(code).trim().toUpperCase();if(!itemHasBarcode(old,norm)){alert('Barcode is not active on the source product.');return;}const history=getBarcodeShiftHistory();const next=db.map(x=>{if(String(x.id)===from){const moved=normalizeItemBarcodeEntries(x).map(b=>b.code.toUpperCase()===norm?{...b,active:false,updatedAt:new Date().toISOString()}:b),remaining=moved.find(b=>b.active);return {...x,code:String(x.code||'').toUpperCase()===norm?(remaining?.code||''):x.code,barcodes:moved};}if(String(x.id)===String(dest.id)){const a=normalizeItemBarcodeEntries(x);if(!a.some(b=>b.code.toUpperCase()===norm))a.push({code:String(code).trim(),active:true,source:'shift',createdAt:new Date().toISOString()});else a.forEach(b=>{if(b.code.toUpperCase()===norm)b.active=true});return {...x,barcodes:a,code:x.code||String(code).trim()};}return x;});history.unshift({barcode:String(code).trim(),fromItemId:old.id,fromItemName:old.name,toItemId:dest.id,toItemName:dest.name,at:new Date().toISOString()});saveBarcodeShiftHistory(history);saveItemDB(next);alert('Barcode shifted successfully.');renderItemDatabase();renderBillingSearch();}
-function renderBarcodeManager(targetId,item){const box=document.getElementById(targetId);if(!box)return;const entries=normalizeItemBarcodeEntries(item);box.innerHTML=entries.length?entries.map((b,i)=>'<div class="barcode-manager-row"><span><b>'+escapeHtml(b.code)+'</b><br><small>'+(b.active?'Active':'Inactive')+' · '+escapeHtml(b.source||'legacy')+'</small></span><button type="button" onclick="toggleManagedBarcode('+Number(item.id)+','+i+',\''+targetId+'\')">'+(b.active?'Deactivate':'Activate')+'</button></div>').join(''):'<small>No barcode saved.</small>'}
+function renderBarcodeManager(targetId,item){const box=document.getElementById(targetId);if(!box)return;const entries=normalizeItemBarcodeEntries(item);box.innerHTML=entries.length?entries.map((b,i)=>'<div class="barcode-manager-row"><span><b>'+escapeHtml(b.code)+'</b><br><small>'+(b.active?'Active':'Inactive')+' · '+escapeHtml(b.source||'legacy')+'</small></span><span class="barcode-manager-actions"><button type="button" onclick="toggleManagedBarcode('+Number(item.id)+','+i+',\''+targetId+'\')">'+(b.active?'Deactivate':'Activate')+'</button><button type="button" class="barcode-manager-delete" onclick="deleteManagedBarcode('+Number(item.id)+','+i+',\''+targetId+'\')" aria-label="Delete barcode '+escapeHtml(b.code)+'" title="Delete barcode">🗑️ Delete</button></span></div>').join(''):'<small>No barcode saved.</small>'}
 function toggleManagedBarcode(itemId,index,targetId){const db=getItemDB(),i=db.findIndex(x=>String(x.id)===String(itemId));if(i<0)return;const a=normalizeItemBarcodeEntries(db[i]);if(!a[index])return;const b=a[index];if(!b.active&&resolveBarcodeMatches(b.code).some(x=>String(x.id)!==String(itemId))){alert('This barcode is active on another product. Resolve duplicate mapping first.');return;}a[index]={...b,active:!b.active,updatedAt:new Date().toISOString()};db[i]={...db[i],barcodes:a};saveItemDB(db);const item=db[i];renderBarcodeManager(targetId,item);renderBillingSearch()}
+function deleteManagedBarcode(itemId,index,targetId){const db=getItemDB(),i=db.findIndex(x=>String(x.id)===String(itemId));if(i<0)return;const item={...db[i]},entries=normalizeItemBarcodeEntries(item),entry=entries[index];if(!entry)return;const isPrimary=String(item.code||'').trim().toUpperCase()===entry.code.toUpperCase();const warning=isPrimary?'\nThis is the primary barcode. The first remaining active barcode will become primary, if available.':' ';if(!confirm('Permanently delete barcode '+entry.code+'?'+warning+'\nPast invoices will not be changed.'))return;const remaining=entries.filter((_,n)=>n!==index);if(isPrimary){const nextPrimary=remaining.find(b=>b.active)||remaining[0];item.code=nextPrimary?nextPrimary.code:'';}item.barcodes=remaining;db[i]=item;try{saveItemDB(db);}catch(err){alert('Could not delete barcode: '+(err?.message||err));return;}renderBarcodeManager(targetId,db[i]);renderItemDatabase();renderBillingSearch();}
 function addDBManagedBarcode(){const id=document.getElementById('db-edit-id')?.value,code=document.getElementById('db-add-barcode')?.value;if(!id){alert('Save the product first.');return;}try{if(addBarcodeToItem(id,code)){document.getElementById('db-add-barcode').value='';renderBarcodeManager('db-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
 function addPOSManagedBarcode(){const id=document.getElementById('pos-item-edit-id')?.value,code=document.getElementById('pos-add-barcode')?.value;try{if(addBarcodeToItem(id,code)){document.getElementById('pos-add-barcode').value='';renderBarcodeManager('pos-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
 function getItemDB(){
@@ -7006,6 +7007,9 @@ function openDBForm(id=null){
   document.getElementById("db-purchase").value=item?.purchase??"";
   document.getElementById("db-tax").value=item?.tax??0;
   document.getElementById("db-inclusive").value=item?.taxInclusive||"N";
+  // Refresh the barcode list for the item currently being edited; do not leave
+  // the previous product's barcode rows visible when switching between items.
+  renderBarcodeManager('db-barcode-manager-list', item || {});
 }
 function findBarcodeOwner(code,excludeId=null){
   const c=String(code||'').trim().toUpperCase();
@@ -10166,6 +10170,7 @@ async function printPOSInvoice58mm(saveHistory=true){
 .barcode-manager{border:1px solid var(--border);border-radius:12px;padding:10px;margin:10px 0;background:var(--surface2)}
 .barcode-manager-list{display:grid;gap:6px;margin:8px 0}.barcode-manager-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}.barcode-manager-row small{color:var(--muted)}
 .barcode-manager-add{display:flex;gap:6px}.barcode-manager-add input{min-width:0;flex:1}.barcode-manager-add button,.barcode-manager-row button{border:1px solid var(--border);border-radius:8px;padding:7px 10px;background:var(--surface);color:var(--text);font-weight:800}
+.barcode-manager-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.barcode-manager-row .barcode-manager-delete{border-color:#dc6262;color:#d94b4b;background:transparent}
 #barcode-match-overlay{position:fixed;inset:0;z-index:100500;display:none;align-items:center;justify-content:center;padding:16px;background:#0009}#barcode-match-overlay.open{display:flex}.barcode-match-card{width:min(460px,100%);max-height:85vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 18px 60px #0005}.barcode-match-card h3{margin:0 0 6px}.barcode-match-card .match-product{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px;margin-top:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text)}.barcode-match-card .match-product b{display:block}.barcode-match-card .match-product small{color:var(--muted)}
 </style>
 <script>
@@ -19257,9 +19262,10 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
 (function(){
   'use strict';
   let stream=null, detector=null, frame=0, busy=false, torchOn=false, target='';
+  let lastCandidate='', candidateHits=0, lastCandidateAt=0;
   const $=id=>document.getElementById(id);
   function status(message){const el=$('ie-bc-status');if(el)el.textContent=message;}
-  function stopTracks(){if(frame)cancelAnimationFrame(frame);frame=0;busy=false;if(stream){stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});stream=null;}const video=$('ie-bc-video');if(video){try{video.pause()}catch(_){}video.srcObject=null;}torchOn=false;const torch=$('ie-bc-torch');if(torch)torch.textContent='🔦 Flashlight OFF';}
+  function stopTracks(){if(frame)cancelAnimationFrame(frame);frame=0;busy=false;lastCandidate='';candidateHits=0;lastCandidateAt=0;if(stream){stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});stream=null;}const video=$('ie-bc-video');if(video){try{video.pause()}catch(_){}video.srcObject=null;}torchOn=false;const torch=$('ie-bc-torch');if(torch)torch.textContent='🔦 Flashlight OFF';}
   window.closeItemEditBarcodeCamera=function(){stopTracks();const overlay=$('item-edit-barcode-camera');if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}};
   function renderTarget(){
     const id=target==='db'?$('db-edit-id')?.value:$('pos-item-edit-id')?.value;
@@ -19276,32 +19282,61 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
     if(!id){status('Save the product first, then scan its barcode.');return false;}
     try{
       const added=addBarcodeToItem(id,code,'camera');
-      if(added){renderTarget();status('✓ Barcode '+code+' saved to this product.');if(navigator.vibrate)navigator.vibrate(90);setTimeout(()=>window.closeItemEditBarcodeCamera(),650);return true;}
+      if(added){renderTarget();status('✓ Barcode '+code+' saved to this product.');if(typeof playScanSuccessSound==='function')playScanSuccessSound();if(navigator.vibrate)navigator.vibrate(55);setTimeout(()=>window.closeItemEditBarcodeCamera(),650);return true;}
       const item=getItemDB().find(x=>String(x.id)===String(id));
       if(item&&itemHasBarcode(item,code)){status('This barcode is already saved on this product.');return false;}
       status('Barcode was not added. Check duplicate mapping confirmation.');return false;
     }catch(e){status(e?.message||'Could not save barcode.');return false;}
+  }
+  function chooseBarcodeHit(hits,video){
+    if(!hits||!hits.length)return null;
+    const vw=video.videoWidth||1,vh=video.videoHeight||1,cx=vw/2,cy=vh/2;
+    const ranked=hits.map(hit=>{
+      const code=String(hit.rawValue||'').trim(),b=hit.boundingBox;
+      if(!code)return null;
+      if(!b)return {code,score:0};
+      const hx=b.x+b.width/2,hy=b.y+b.height/2;
+      const distance=Math.hypot((hx-cx)/vw,(hy-cy)/vh);
+      const area=Math.min(1,(b.width*b.height)/(vw*vh));
+      return {code,score:distance-area*.12};
+    }).filter(Boolean).sort((a,b)=>a.score-b.score);
+    return ranked[0]||null;
   }
   async function scanFrame(){
     if(!stream||busy)return;
     const video=$('ie-bc-video');
     if(!video||video.readyState<2){frame=requestAnimationFrame(scanFrame);return;}
     busy=true;
-    try{const hits=await detector.detect(video);if(hits&&hits.length){const code=String(hits[0].rawValue||'').trim();if(code){if(saveScannedCode(code))return;}}
+    try{
+      const hits=await detector.detect(video),now=Date.now(),best=chooseBarcodeHit(hits,video);
+      if(best&&best.code){
+        if(best.code===lastCandidate&&now-lastCandidateAt<900)candidateHits++;
+        else{lastCandidate=best.code;candidateHits=1;}
+        lastCandidateAt=now;
+        if(candidateHits>=2&&saveScannedCode(best.code))return;
+        status('Reading barcode… hold it steady inside the camera view.');
+      }else if(now-lastCandidateAt>650){lastCandidate='';candidateHits=0;}
     }catch(_){}
     busy=false;if(stream)frame=requestAnimationFrame(scanFrame);
   }
   window.openItemEditBarcodeCamera=async function(which){
     target=which==='db'?'db':'pos';
     const overlay=$('item-edit-barcode-camera'),video=$('ie-bc-video');if(!overlay||!video)return;
-    window.closeItemEditBarcodeCamera();overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');status('Requesting rear camera permission…');
+    window.closeItemEditBarcodeCamera();overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');if(typeof unlockScanAudio==='function')unlockScanAudio();status('Requesting rear camera permission…');
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status('Camera access requires HTTPS, localhost or an installed supported app.');return;}
     if(typeof window.BarcodeDetector!=='function'){status('Barcode scanning is not supported by this browser. Use Chrome on Android with BarcodeDetector support, or enter the barcode manually.');return;}
     try{
-      try{detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar']});}catch(_){detector=new BarcodeDetector();}
-      try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});}
-      catch(e){if(e?.name==='OverconstrainedError')stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});else throw e;}
-      video.srcObject=stream;await video.play();status('Camera active • Point at the product barcode.');scanFrame();
+      const wanted=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar'];
+      try{
+        const supported=typeof BarcodeDetector.getSupportedFormats==='function'?await BarcodeDetector.getSupportedFormats():wanted;
+        const formats=wanted.filter(f=>supported.includes(f));
+        detector=formats.length?new BarcodeDetector({formats}):new BarcodeDetector();
+      }catch(_){detector=new BarcodeDetector();}
+      try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}},audio:false});}
+      catch(e){if(e?.name==='OverconstrainedError')stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});else throw e;}
+      const track=stream.getVideoTracks?.()[0];
+      try{const caps=track?.getCapabilities?.()||{};if(caps.focusMode?.includes('continuous'))await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(_){}
+      video.srcObject=stream;await video.play();status('Camera active • Keep the full barcode visible and steady.');scanFrame();
     }catch(e){stopTracks();if(e?.name==='NotAllowedError')status('Camera permission denied. Allow camera access in Android/Chrome settings.');else if(e?.name==='NotFoundError')status('No camera found on this device.');else status('Could not start camera: '+(e?.message||'Please check camera permission.'));}
   };
   window.toggleItemEditBarcodeTorch=async function(){const track=stream?.getVideoTracks?.()[0];if(!track){status('Camera is not active.');return;}try{const caps=track.getCapabilities?.()||{};if(!caps.torch){status('Flashlight is not supported by this camera.');return;}torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('ie-bc-torch').textContent=torchOn?'🔦 Flashlight ON':'🔦 Flashlight OFF';}catch(_){torchOn=false;status('Could not change flashlight setting.');}};
