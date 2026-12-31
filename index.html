@@ -6258,6 +6258,20 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
 /* ================= Item Database + Billing ================= */
 .db-billing-overlay{position:fixed;inset:0;background:rgba(0,0,0,.46);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:10px;z-index:600}
 .db-billing-overlay.open{display:flex}
+/* POS row editor is intentionally independent from the Item Database window. */
+.pos-item-edit-overlay{position:fixed;inset:0;z-index:10060;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.58);backdrop-filter:blur(6px)}
+.pos-item-edit-overlay.open{display:flex}
+.pos-item-edit-window{width:min(100%,440px);max-height:94vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:20px;box-shadow:0 20px 70px rgba(0,0,0,.35)}
+.pos-item-edit-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);font-weight:850;font-size:17px}
+.pos-item-edit-body{padding:14px 16px}
+.pos-item-edit-field{margin-bottom:10px}
+.pos-item-edit-field label{display:block;margin:0 0 5px 2px;font-size:11px;font-weight:800;color:var(--muted)}
+.pos-item-edit-field input{width:100%;height:42px;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);padding:0 11px;font-size:14px}
+.pos-item-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pos-item-edit-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.pos-item-edit-actions button{height:44px;border:0;border-radius:11px;font-weight:850}
+.pos-item-edit-cancel{background:var(--surface2);color:var(--text)}.pos-item-edit-save{background:var(--blue);color:#fff}
+
 .db-billing-window{width:min(100%,470px);max-height:94vh;background:var(--surface);border:1px solid var(--border);border-radius:24px;box-shadow:0 20px 70px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column}
 .db-billing-header{display:flex;align-items:center;justify-content:space-between;padding:15px 17px 11px;border-bottom:1px solid var(--border);flex:none}
 .db-billing-title{font-size:18px;font-weight:800}.db-billing-sub{font-size:10px;color:var(--muted);margin-top:3px}.billing-live-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:10px;font-weight:800;color:var(--text)}.billing-live-meta span{display:inline-flex;align-items:center;gap:3px;padding:4px 7px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);white-space:nowrap}.billing-live-meta b{font-size:11px;color:var(--blue)}
@@ -6355,6 +6369,10 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
       </div>
       <div id="db-form-panel" style="display:none">
         <div class="db-form">
+          <div class="db-form-panel-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px">
+            <strong id="db-form-heading">Item Details</strong>
+            <button type="button" class="close-history" onclick="showDBList()" aria-label="Close item form">✕</button>
+          </div>
           <input type="hidden" id="db-edit-id">
           <div class="db-field"><label>ITEM NAME</label><input id="db-name" placeholder="Item name"></div>
           <div class="db-field db-barcode-field"><label>BARCODE</label><div class="db-barcode-row"><input id="db-code" placeholder="Auto / Manual barcode" autocomplete="off"><button type="button" class="db-generate-barcode" onclick="generateDBBarcodeForForm()">Generate</button></div><small id="db-barcode-status" class="db-barcode-status"></small></div>
@@ -6369,6 +6387,26 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
         </div>
       </div>
       <div class="db-note">The XLS data is loaded into the app's local item database. Your add/edit/delete changes are stored in this browser using local storage.</div>
+    </div>
+  </div>
+</div>
+
+<!-- POS Billing item editor: separate from Item Database form and lifecycle. -->
+<div id="pos-item-edit-overlay" class="pos-item-edit-overlay" aria-hidden="true">
+  <div class="pos-item-edit-window" role="dialog" aria-modal="true" aria-labelledby="pos-item-edit-title">
+    <div class="pos-item-edit-head"><span id="pos-item-edit-title">✏️ Edit Billing Item</span><button type="button" class="close-history" onclick="closePOSItemEdit()" aria-label="Close">✕</button></div>
+    <div class="pos-item-edit-body">
+      <input type="hidden" id="pos-item-edit-id">
+      <div class="pos-item-edit-field"><label>ITEM NAME</label><input id="pos-item-edit-name" autocomplete="off"></div>
+      <div class="pos-item-edit-field"><label>BARCODE</label><input id="pos-item-edit-code" autocomplete="off"></div>
+      <div class="pos-item-edit-grid">
+        <div class="pos-item-edit-field"><label>MRP</label><input id="pos-item-edit-mrp" type="number" min="0" step="0.01"></div>
+        <div class="pos-item-edit-field"><label>SALE PRICE / RATE</label><input id="pos-item-edit-rate" type="number" min="0" step="0.01"></div>
+        <div class="pos-item-edit-field"><label>PURCHASE PRICE</label><input id="pos-item-edit-purchase" type="number" min="0" step="0.01"></div>
+        <div class="pos-item-edit-field"><label>TAX RATE %</label><input id="pos-item-edit-tax" type="number" min="0" step="0.01"></div>
+      </div>
+      <div class="pos-item-edit-field"><label>TAX INCLUSIVE</label><input id="pos-item-edit-inclusive" value="N" placeholder="Y / N"></div>
+      <div class="pos-item-edit-actions"><button type="button" class="pos-item-edit-cancel" onclick="closePOSItemEdit()">Cancel</button><button type="button" class="pos-item-edit-save" onclick="savePOSItemEdit()">💾 Save</button></div>
     </div>
   </div>
 </div>
@@ -6742,6 +6780,7 @@ function closeItemDatabase(){
   }
   if(!overlay)return;
   overlay.classList.remove("open");
+  overlay.style.zIndex='';
   overlay.setAttribute("aria-hidden","true");
 }
 function showDBList(){
@@ -6817,6 +6856,7 @@ function openDBForm(id=null){
   document.getElementById("db-form-tab").classList.add("active");
   const db=getItemDB(), item=id?db.find(x=>String(x.id)===String(id)):null;
   document.getElementById("db-edit-id").value=item?item.id:"";
+  const heading=document.getElementById("db-form-heading"); if(heading)heading.textContent=item?"Edit Item":"Add Item";
   document.getElementById("db-name").value=item?.name||"";
   document.getElementById("db-code").value=item?.code||"";
   const auto=document.getElementById("db-auto-barcode"); if(auto)auto.checked=getAutoBarcodeSetting();
@@ -6856,7 +6896,28 @@ function saveDBItem(){
   };
   const idx=id?db.findIndex(x=>String(x.id)===String(id)):-1;
   if(idx>=0) db[idx]=item; else db.unshift(item);
-  saveItemDB(db); showDBList(); renderBillingSearch();
+  saveItemDB(db);
+  // Keep the matching item in the active bill in sync; preserve its quantity and discount selection.
+  billingCart.forEach(cartItem=>{
+    if(String(cartItem.id)!==String(item.id))return;
+    cartItem.code=item.code;
+    cartItem.name=item.name;
+    cartItem.mrp=item.mrp;
+    cartItem.rate=item.rate;
+    cartItem.purchase=item.purchase;
+    cartItem.tax=item.tax;
+    if(cartItem.discountSelected){
+      const discountPct=Math.min(100,Math.max(0,Number(cartItem.discountPercent ?? billingDiscountPercent)||0));
+      cartItem._baseSaleRate=Math.round((Number(item.mrp)||0)*(1-discountPct/100));
+      cartItem.rate=cartItem._baseSaleRate;
+    }else{
+      cartItem._baseSaleRate=item.rate;
+    }
+  });
+  saveBillingCart();
+  renderBillingCart();
+  showDBList();
+  renderBillingSearch();
 }
 function editDBItem(id){openDBForm(id);}
 function deleteDBItem(id){
@@ -8581,6 +8642,51 @@ function addDBItemToBilling(id){
   }
   const b=document.getElementById("billing-overlay"); if(!b.classList.contains("open"))openBilling();
 }
+function openPOSItemEdit(itemId){
+  const item=getItemDB().find(x=>String(x.id)===String(itemId));
+  if(!item){alert('This product is not available in Item Database.');return;}
+  const values={id:item.id,name:item.name||'',code:item.code||'',mrp:item.mrp??0,rate:item.rate??0,purchase:item.purchase??0,tax:item.tax??0,inclusive:item.taxInclusive||'N'};
+  Object.entries(values).forEach(([key,value])=>{const el=document.getElementById('pos-item-edit-'+key);if(el)el.value=String(value);});
+  const overlay=document.getElementById('pos-item-edit-overlay');
+  if(overlay){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');}
+}
+function closePOSItemEdit(){
+  const overlay=document.getElementById('pos-item-edit-overlay');
+  if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
+}
+function savePOSItemEdit(){
+  const id=document.getElementById('pos-item-edit-id')?.value||'';
+  const name=document.getElementById('pos-item-edit-name')?.value.trim()||'';
+  if(!name){alert('Enter item name');return;}
+  const db=getItemDB();
+  const index=db.findIndex(x=>String(x.id)===String(id));
+  if(index<0){alert('This product is no longer available in Item Database.');closePOSItemEdit();return;}
+  const code=document.getElementById('pos-item-edit-code')?.value.trim()||'';
+  const duplicate=findBarcodeOwner(code,id);
+  if(duplicate){alert('Barcode "'+code+'" is already used by "'+duplicate.name+'". Please enter a unique barcode.');return;}
+  const item={...db[index],id:db[index].id,code,name,
+    mrp:Number(document.getElementById('pos-item-edit-mrp')?.value)||0,
+    rate:Number(document.getElementById('pos-item-edit-rate')?.value)||0,
+    purchase:Number(document.getElementById('pos-item-edit-purchase')?.value)||0,
+    tax:Number(document.getElementById('pos-item-edit-tax')?.value)||0,
+    taxInclusive:document.getElementById('pos-item-edit-inclusive')?.value.trim()||'N'};
+  db[index]=item;saveItemDB(db);
+  billingCart.forEach(cartItem=>{
+    if(String(cartItem.id)!==String(item.id))return;
+    cartItem.code=item.code;cartItem.name=item.name;cartItem.mrp=item.mrp;cartItem.purchase=item.purchase;cartItem.tax=item.tax;
+    if(cartItem.discountSelected){
+      const pct=Math.min(100,Math.max(0,Number(cartItem.discountPercent??billingDiscountPercent)||0));
+      cartItem._baseSaleRate=Math.round((Number(item.mrp)||0)*(1-pct/100));cartItem.rate=cartItem._baseSaleRate;
+    }else{cartItem._baseSaleRate=item.rate;cartItem.rate=item.rate;}
+  });
+  saveBillingCart();renderBillingCart();renderBillingSearch();closePOSItemEdit();
+}
+function editBillingCartItem(i){
+  const cartItem=billingCart[i];
+  if(!cartItem)return;
+  openPOSItemEdit(cartItem.id);
+}
+
 function effectiveBillingRate(x){
   const mrp=Math.max(0,Number(x.mrp)||0);
   const pct=Math.min(100,Math.max(0,Number(x.discountPercent ?? billingDiscountPercent)||0));
@@ -8792,7 +8898,7 @@ function renderBillingCart(){
     // only to the final bill total/invoice calculation.
     const rateDisplay=String(Math.round(Number(baseRate)||0));
     const chargeTitle=isCreditCardPayment() ? 'Base sale rate • '+Number(billingCreditCardCharge||0)+'% Credit Card charge added separately' : isMDRPayment() ? 'Base sale rate • '+Number(billingMdrCharge||0)+'% MDR charge added separately' : 'Base sale rate';
-    return '<div class="billing-cart-row '+(billingRecentlyAddedItemId!==null && String(x.id)===billingRecentlyAddedItemId?'billing-cart-row-new':'')+'"><input class="billing-select-box" type="checkbox" '+(selected?'checked':'')+' aria-label="Apply MRP discount" onchange="toggleBillingItemDiscount('+i+',this.checked)"><input class="cart-name cart-name-edit" value="'+name+'" title="Edit item name" oninput="updateBillingCartField('+i+',\'name\',this.value)"><input type="number" min="0" step="0.01" value="'+mrp+'" onchange="updateBillingCartField('+i+',\'mrp\',this.value)"><div class="qty-stepper"><button onclick="changeBillingQty('+i+',-1)">−</button><input type="number" min="0" step="1" value="'+qty+'" onchange="updateBillingCartField('+i+',\'qty\',this.value)"><button onclick="changeBillingQty('+i+',1)">+</button></div><input class="'+(selected?'billing-selected-rate':'')+'" type="number" min="0" step="0.01" value="'+rateDisplay+'" title="'+chargeTitle+'" '+(selected?'readonly':'onchange="updateBillingCartField('+i+',\'rate\',this.value)"')+'><span class="billing-final-rate" aria-readonly="true" title="Final Rate • Locked">'+String(Math.round(Number(eff)||0))+'</span><span>'+moneyShort(Math.round((Number(eff)||0)*qty))+'</span><button class="cart-del" onclick="removeBillingCartItem('+i+')">×</button></div>';
+    return '<div class="billing-cart-row '+(billingRecentlyAddedItemId!==null && String(x.id)===billingRecentlyAddedItemId?'billing-cart-row-new':'')+'"><input class="billing-select-box" type="checkbox" '+(selected?'checked':'')+' aria-label="Apply MRP discount" onchange="toggleBillingItemDiscount('+i+',this.checked)"><input class="cart-name cart-name-edit" value="'+name+'" title="Edit item name" oninput="updateBillingCartField('+i+',\'name\',this.value)"><input type="number" min="0" step="0.01" value="'+mrp+'" onchange="updateBillingCartField('+i+',\'mrp\',this.value)"><div class="qty-stepper"><button onclick="changeBillingQty('+i+',-1)">−</button><input type="number" min="0" step="1" value="'+qty+'" onchange="updateBillingCartField('+i+',\'qty\',this.value)"><button onclick="changeBillingQty('+i+',1)">+</button></div><input class="'+(selected?'billing-selected-rate':'')+'" type="number" min="0" step="0.01" value="'+rateDisplay+'" title="'+chargeTitle+'" '+(selected?'readonly':'onchange="updateBillingCartField('+i+',\'rate\',this.value)"')+'><span class="billing-final-rate" aria-readonly="true" title="Final Rate • Locked">'+String(Math.round(Number(eff)||0))+'</span><span>'+moneyShort(Math.round((Number(eff)||0)*qty))+'</span><div class="cart-row-actions"><button type="button" class="cart-edit" onclick="editBillingCartItem('+i+')" aria-label="Edit '+name.replace(/'/g,'&#39;')+'" title="Edit item">✎</button><button type="button" class="cart-del" onclick="removeBillingCartItem('+i+')" aria-label="Delete '+name.replace(/'/g,'&#39;')+'" title="Delete item">×</button></div></div>';
   }).join("");
   const t=billingTotals();
   const cost=billingCart.reduce((s,x)=>s+(Number(x.purchase)||0)*(Number(x.qty)||0),0);
@@ -12297,7 +12403,7 @@ window.bsLegacyPhysicalPrint=()=>{const dims=$('bs-size').value.split('x');docum
 <script id="sa-home-navigation">
 (function(){
   document.body.classList.add('home-mode');
-  const parentIds=['history-overlay','analytics-overlay','analytics-profit-detail-overlay','recycle-overlay','qr-choice-overlay','invoice-custom-overlay','pos-invoice-preview-overlay','analytics-item-overlay','detail-overlay','printer-panel','item-db-overlay','billing-new-item-modal','billing-mode-edit-overlay','billing-overlay','billing-drafts-overlay','safeDataModal','notebook-overlay','notebook-form-overlay','notebook-party-picker-overlay','notebook-party-overlay','notebook-party-detail-overlay','notebook-all-items-overlay','notebook-recycle-overlay','cloudBackupModal','party-overlay','party-form-overlay','party-detail-overlay','party-receive-overlay','coupon-voucher-overlay'];
+  const parentIds=['history-overlay','analytics-overlay','analytics-profit-detail-overlay','recycle-overlay','qr-choice-overlay','invoice-custom-overlay','pos-invoice-preview-overlay','analytics-item-overlay','detail-overlay','printer-panel','item-db-overlay','pos-item-edit-overlay','billing-new-item-modal','billing-mode-edit-overlay','billing-overlay','billing-drafts-overlay','safeDataModal','notebook-overlay','notebook-form-overlay','notebook-party-picker-overlay','notebook-party-overlay','notebook-party-detail-overlay','notebook-all-items-overlay','notebook-recycle-overlay','cloudBackupModal','party-overlay','party-form-overlay','party-detail-overlay','party-receive-overlay','coupon-voucher-overlay'];
   function hideHome(){document.body.classList.remove('home-mode');}
   window.saLaunch=function(type){
     if(type==='calculator-studio') window.invoiceStudioReturnMode='home';
@@ -16665,6 +16771,35 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('open'))closeZoom();});
 })();
 </script>
+
+
+<style id="billing-cart-edit-actions">
+/* POS cart edit action: keep the existing row controls intact and group Edit + Delete at the end. */
+#billing-overlay .billing-cart-head,#billing-overlay .billing-cart-row{
+  grid-template-columns:24px minmax(0,1fr) 42px 74px 52px 70px 76px 66px !important;
+  gap:3px !important;
+}
+#billing-overlay .billing-cart-row .cart-row-actions{
+  display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;width:100%;
+}
+#billing-overlay .billing-cart-row .cart-row-actions button{
+  display:flex;align-items:center;justify-content:center;flex:0 0 29px;width:29px;height:34px;
+  min-width:29px;padding:0;border:1px solid rgba(255,255,255,.78);border-radius:9px;
+  color:#fff;font-size:19px;font-weight:900;line-height:1;cursor:pointer;
+  box-shadow:0 1px 3px rgba(0,0,0,.22);
+}
+#billing-overlay .billing-cart-row .cart-row-actions .cart-edit{background:#1764bd;}
+#billing-overlay .billing-cart-row .cart-row-actions .cart-del{background:#8f2630;color:#fff;font-size:21px !important;}
+#billing-overlay .billing-cart-row .cart-row-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+@media(max-width:520px){
+  #billing-overlay .billing-cart-head,#billing-overlay .billing-cart-row{
+    grid-template-columns:22px minmax(0,1fr) 42px 68px 52px 60px 60px 62px !important;
+    gap:2px !important;
+  }
+  #billing-overlay .billing-cart-row .cart-row-actions{gap:3px;}
+  #billing-overlay .billing-cart-row .cart-row-actions button{flex-basis:28px;width:28px;min-width:28px;height:32px;font-size:18px;}
+}
+</style>
 
 </body>
 
