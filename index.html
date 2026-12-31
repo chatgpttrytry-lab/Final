@@ -19373,7 +19373,7 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
     if(!id){status('Save the product first, then scan its barcode.');return false;}
     try{
       const added=await addBarcodeToItem(id,code,'camera');
-      if(added){renderTarget();status('✓ Barcode '+code+' saved to this product.');if(typeof playScanSuccessSound==='function')playScanSuccessSound();if(navigator.vibrate)navigator.vibrate(55);setTimeout(()=>window.closeItemEditBarcodeCamera(),650);return true;}
+      if(added){renderTarget();status('✓ Barcode '+code+' saved to this product.');if(navigator.vibrate)navigator.vibrate(55);setTimeout(()=>window.closeItemEditBarcodeCamera(),650);return true;}
       const item=getItemDB().find(x=>String(x.id)===String(id));
       if(item&&itemHasBarcode(item,code)){status('This barcode is already saved on this product.');return false;}
       status('Barcode was not added. Check duplicate mapping confirmation.');return false;
@@ -19404,7 +19404,15 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
         if(best.code===lastCandidate&&now-lastCandidateAt<900)candidateHits++;
         else{lastCandidate=best.code;candidateHits=1;}
         lastCandidateAt=now;
-        if(candidateHits>=2&&saveScannedCode(best.code))return;
+        if(candidateHits>=2){
+          // Confirm once, stop the camera immediately, then process the barcode.
+          // This also closes the scanner before a duplicate-barcode dialog is shown.
+          if(typeof playScanSuccessSound==='function')playScanSuccessSound();
+          const scannedCode=best.code;
+          window.closeItemEditBarcodeCamera();
+          await saveScannedCode(scannedCode);
+          return;
+        }
         status('Reading barcode… hold it steady inside the camera view.');
       }else if(now-lastCandidateAt>650){lastCandidate='';candidateHits=0;}
     }catch(_){}
