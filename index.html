@@ -6849,8 +6849,43 @@ function buildBarcodeMapping(db){const rows=[];(db||[]).forEach(item=>normalizeI
 function getBarcodeShiftHistory(){try{const x=JSON.parse(localStorage.getItem(ITEM_BARCODE_SHIFT_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return []}}
 function saveBarcodeShiftHistory(rows){localStorage.setItem(ITEM_BARCODE_SHIFT_KEY,JSON.stringify(Array.isArray(rows)?rows:[]))}
 function resolveBarcodeMatches(code){const k=String(code||'').trim().toUpperCase();if(!k)return [];return getItemDB().filter(item=>itemHasBarcode(item,k))}
-function barcodeDuplicateChoice(code,itemId){const matches=resolveBarcodeMatches(code).filter(x=>String(x.id)!==String(itemId));if(!matches.length)return 'none';const names=matches.map(x=>x.name+' (MRP '+moneyShort(x.mrp)+')').join('\n');const choice=prompt('This barcode is already mapped to:\n'+names+'\n\nType KEEP to keep duplicate, REPLACE to deactivate old mapping, or CANCEL to cancel.', 'KEEP');if(choice===null||String(choice).trim().toUpperCase()==='CANCEL')return 'cancel';const v=String(choice).trim().toUpperCase();if(v==='KEEP')return 'keep';if(v==='REPLACE')return 'replace';alert('Please type KEEP, REPLACE or CANCEL.');return 'cancel'}
-function addBarcodeToItem(itemId,code,source='manual',choice=null){code=String(code||'').trim();if(!code)throw new Error('Enter a barcode.');const db=getItemDB(),idx=db.findIndex(x=>String(x.id)===String(itemId));if(idx<0)throw new Error('Product not found.');if(itemHasBarcode(db[idx],code))return false;const matches=db.filter(x=>String(x.id)!==String(itemId)&&itemHasBarcode(x,code));let action=choice|| (matches.length?barcodeDuplicateChoice(code,itemId):'none');if(action==='cancel')return false;if(action==='replace'){matches.forEach(m=>{const i=db.findIndex(x=>String(x.id)===String(m.id));db[i]={...db[i],barcodes:normalizeItemBarcodeEntries(db[i]).map(b=>b.code.toUpperCase()===code.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});}
+function ensureBarcodeDuplicateDialog(){
+  let overlay=document.getElementById('barcode-duplicate-choice-overlay');
+  if(overlay)return overlay;
+  overlay=document.createElement('div');
+  overlay.id='barcode-duplicate-choice-overlay';
+  overlay.style.cssText='position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.68);';
+  overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="barcode-duplicate-title" style="width:min(100%,420px);max-height:85vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-radius:18px;padding:20px;box-shadow:0 18px 55px rgba(0,0,0,.35)">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:23px">⚠️</span><h3 id="barcode-duplicate-title" style="margin:0;font-size:19px">Duplicate Barcode Found</h3></div>
+    <p style="margin:0 0 14px;color:var(--muted,#666);font-size:14px;line-height:1.45">This barcode is already linked to another product.</p>
+    <div id="barcode-duplicate-products" style="background:var(--surface2,#f4f4f4);border:1px solid var(--border,#ddd);border-radius:12px;padding:12px;margin-bottom:16px"></div>
+    <p style="font-weight:600;margin:0 0 10px">What would you like to do?</p>
+    <button type="button" data-choice="keep" style="width:100%;min-height:48px;margin:5px 0;padding:11px 14px;border:1px solid #16a34a;border-radius:11px;background:transparent;color:var(--text,inherit);font-weight:700;font-size:15px">Keep Both</button>
+    <button type="button" data-choice="replace" style="width:100%;min-height:48px;margin:5px 0;padding:11px 14px;border:1px solid #d69b28;border-radius:11px;background:transparent;color:var(--text,inherit);font-weight:700;font-size:15px">Replace Existing</button>
+    <button type="button" data-choice="cancel" style="width:100%;min-height:48px;margin:5px 0;padding:11px 14px;border:1px solid var(--border,#bbb);border-radius:11px;background:var(--surface2,#f4f4f4);color:var(--text,inherit);font-weight:700;font-size:15px">Cancel</button>
+  </section>`;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)finishBarcodeDuplicateChoice('cancel');});
+  overlay.querySelectorAll('[data-choice]').forEach(btn=>btn.addEventListener('click',()=>finishBarcodeDuplicateChoice(btn.dataset.choice)));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.style.display==='flex')finishBarcodeDuplicateChoice('cancel');});
+  document.body.appendChild(overlay);
+  return overlay;
+}
+let barcodeDuplicateChoiceResolve=null;
+function finishBarcodeDuplicateChoice(choice){
+  const overlay=document.getElementById('barcode-duplicate-choice-overlay');
+  if(overlay)overlay.style.display='none';
+  const resolve=barcodeDuplicateChoiceResolve;barcodeDuplicateChoiceResolve=null;
+  if(resolve)resolve(choice);
+}
+function barcodeDuplicateChoice(code,itemId){
+  const matches=resolveBarcodeMatches(code).filter(x=>String(x.id)!==String(itemId));
+  if(!matches.length)return Promise.resolve('none');
+  const overlay=ensureBarcodeDuplicateDialog(),list=overlay.querySelector('#barcode-duplicate-products');
+  list.innerHTML=matches.map(x=>'<div style="padding:5px 0"><b>'+escapeHtml(x.name||'Product')+'</b><div style="font-size:13px;color:var(--muted,#666)">MRP '+escapeHtml(moneyShort(x.mrp))+'</div></div>').join('');
+  overlay.style.display='flex';
+  return new Promise(resolve=>{barcodeDuplicateChoiceResolve=resolve;});
+}
+async function addBarcodeToItem(itemId,code,source='manual',choice=null){code=String(code||'').trim();if(!code)throw new Error('Enter a barcode.');const db=getItemDB(),idx=db.findIndex(x=>String(x.id)===String(itemId));if(idx<0)throw new Error('Product not found.');if(itemHasBarcode(db[idx],code))return false;const matches=db.filter(x=>String(x.id)!==String(itemId)&&itemHasBarcode(x,code));let action=choice|| (matches.length?await barcodeDuplicateChoice(code,itemId):'none');if(action==='cancel')return false;if(action==='replace'){matches.forEach(m=>{const i=db.findIndex(x=>String(x.id)===String(m.id));db[i]={...db[i],barcodes:normalizeItemBarcodeEntries(db[i]).map(b=>b.code.toUpperCase()===code.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});}
  const item={...db[idx]},entries=normalizeItemBarcodeEntries(item),existingEntry=entries.find(b=>b.code.toUpperCase()===code.toUpperCase());if(existingEntry){existingEntry.active=true;existingEntry.source=source;existingEntry.updatedAt=new Date().toISOString();}else entries.push({code,active:true,source,createdAt:new Date().toISOString()});item.barcodes=entries;if(!String(item.code||'').trim())item.code=code;db[idx]=item;saveItemDB(db);return true;}
 function ensureBarcodeMatchDialog(){let el=document.getElementById('barcode-match-overlay');if(el)return el;el=document.createElement('div');el.id='barcode-match-overlay';el.innerHTML='<div class="barcode-match-card" role="dialog" aria-modal="true"><h3>Multiple Products Found</h3><div id="barcode-match-code" style="font-size:12px;color:var(--muted)"></div><div id="barcode-match-list"></div><button type="button" style="margin-top:12px;width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text)" onclick="closeBarcodeMatchDialog()">Cancel</button></div>';document.body.appendChild(el);return el}
 let barcodeMatchPending={code:'',onSelect:null};
@@ -6858,12 +6893,68 @@ function openBarcodeMatchDialog(code,matches,onSelect){const el=ensureBarcodeMat
 function closeBarcodeMatchDialog(){const el=document.getElementById('barcode-match-overlay');if(el)el.classList.remove('open');barcodeMatchPending={code:'',onSelect:null}}
 function selectBarcodeMatchProduct(id){const item=getItemDB().find(x=>String(x.id)===String(id));if(!item)return;const cb=barcodeMatchPending.onSelect;closeBarcodeMatchDialog();addDBItemToBilling(item.id);showBillingScanAddedFeedback(item);if(typeof cb==='function')cb(item);}
 let secondaryBarcodePendingChannel=null;
-function openBarcodeShiftFromDB(){const from=String(document.getElementById('db-edit-id')?.value||'');if(!from){alert('Save the product first.');return;}const db=getItemDB(),old=db.find(x=>String(x.id)===from);if(!old)return;const code=prompt('Enter the barcode to shift from '+old.name+':',old.code||itemActiveBarcodes(old)[0]||'');if(code===null||!String(code).trim())return;const target=prompt('Enter destination Product ID (shown in Item Database edit URL/list internal ID):');if(target===null)return;const dest=db.find(x=>String(x.id)===String(target).trim());if(!dest){alert('Destination Product ID not found.');return;}if(!confirm('Shift barcode '+code+' from '+old.name+' to '+dest.name+'? Old bills will remain unchanged.'))return;const norm=String(code).trim().toUpperCase();if(!itemHasBarcode(old,norm)){alert('Barcode is not active on the source product.');return;}const history=getBarcodeShiftHistory();const next=db.map(x=>{if(String(x.id)===from){const moved=normalizeItemBarcodeEntries(x).map(b=>b.code.toUpperCase()===norm?{...b,active:false,updatedAt:new Date().toISOString()}:b),remaining=moved.find(b=>b.active);return {...x,code:String(x.code||'').toUpperCase()===norm?(remaining?.code||''):x.code,barcodes:moved};}if(String(x.id)===String(dest.id)){const a=normalizeItemBarcodeEntries(x);if(!a.some(b=>b.code.toUpperCase()===norm))a.push({code:String(code).trim(),active:true,source:'shift',createdAt:new Date().toISOString()});else a.forEach(b=>{if(b.code.toUpperCase()===norm)b.active=true});return {...x,barcodes:a,code:x.code||String(code).trim()};}return x;});history.unshift({barcode:String(code).trim(),fromItemId:old.id,fromItemName:old.name,toItemId:dest.id,toItemName:dest.name,at:new Date().toISOString()});saveBarcodeShiftHistory(history);saveItemDB(next);alert('Barcode shifted successfully.');renderItemDatabase();renderBillingSearch();}
+function openBarcodeShiftFromDB(){
+  const from=String(document.getElementById('db-edit-id')?.value||'');
+  if(!from){alert('Save the product first.');return;}
+  const db=getItemDB(),old=db.find(x=>String(x.id)===from);
+  if(!old)return;
+  const activeCodes=itemActiveBarcodes(old);
+  if(!activeCodes.length){alert('No active barcode is available on this product.');return;}
+  const overlay=document.createElement('div');
+  overlay.id='db-barcode-shift-dialog';
+  overlay.style.cssText='position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.68);';
+  overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="db-barcode-shift-title" style="width:min(100%,460px);max-height:88vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-radius:18px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.35)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="db-barcode-shift-title" style="margin:0;font-size:19px">⇄ Shift Barcode</h3><button type="button" data-shift-close aria-label="Close" style="min-width:42px;min-height:42px;border:1px solid var(--border,#ccc);border-radius:50%;background:transparent;color:inherit;font-size:22px">×</button></div>
+    <p style="margin:8px 0 14px;color:var(--muted,#666);font-size:13px">Move an active barcode to another product in your Item Database.</p>
+    <div style="padding:12px;border-radius:12px;background:var(--surface2,#f3f4f6);border:1px solid var(--border,#ddd);margin-bottom:14px"><b>FROM — ${escapeHtml(old.name||'Current product')}</b><div style="font-size:12px;color:var(--muted,#666);margin-top:4px">MRP ${escapeHtml(moneyShort(old.mrp))}</div></div>
+    <label for="db-shift-barcode" style="display:block;font-size:12px;font-weight:700;margin:0 0 6px">BARCODE TO MOVE</label>
+    <select id="db-shift-barcode" style="box-sizing:border-box;width:100%;min-height:46px;padding:10px;border:1px solid var(--border,#bbb);border-radius:10px;background:var(--surface,#fff);color:inherit;font-size:15px">${activeCodes.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select>
+    <label for="db-shift-product-search" style="display:block;font-size:12px;font-weight:700;margin:16px 0 6px">TO — SEARCH DESTINATION PRODUCT</label>
+    <input id="db-shift-product-search" type="search" autocomplete="off" placeholder="Type product name or barcode..." style="box-sizing:border-box;width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--border,#bbb);border-radius:10px;background:var(--surface,#fff);color:inherit;font-size:16px">
+    <div id="db-shift-product-results" style="display:none;max-height:210px;overflow:auto;margin-top:7px;border:1px solid var(--border,#ddd);border-radius:10px"></div>
+    <div id="db-shift-selected-product" style="margin-top:10px;padding:11px;border-radius:10px;background:var(--surface2,#f3f4f6);font-size:13px;color:var(--muted,#666)">No destination product selected.</div>
+    <div style="display:flex;gap:9px;margin-top:17px"><button type="button" data-shift-close style="flex:1;min-height:48px;border:1px solid var(--border,#bbb);border-radius:10px;background:transparent;color:inherit;font-weight:700">Cancel</button><button type="button" id="db-shift-submit" disabled style="flex:1;min-height:48px;border:0;border-radius:10px;background:#16a34a;color:white;font-weight:700;opacity:.55">⇄ Shift Barcode</button></div>
+  </section>`;
+  document.body.appendChild(overlay);
+  const search=overlay.querySelector('#db-shift-product-search');
+  const results=overlay.querySelector('#db-shift-product-results');
+  const selectedBox=overlay.querySelector('#db-shift-selected-product');
+  const submit=overlay.querySelector('#db-shift-submit');
+  let dest=null;
+  const close=()=>overlay.remove();
+  overlay.querySelectorAll('[data-shift-close]').forEach(b=>b.addEventListener('click',close));
+  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+  const choose=x=>{dest=x;search.value=x.name||'';results.style.display='none';selectedBox.innerHTML='<b style="color:var(--text,#222)">Selected: '+escapeHtml(x.name||'Product')+'</b><div style="margin-top:3px">MRP '+escapeHtml(moneyShort(x.mrp))+' · Rate '+escapeHtml(moneyShort(x.rate))+'</div>';submit.disabled=false;submit.style.opacity='1';};
+  const render=()=>{
+    const q=search.value.trim().toLowerCase();dest=null;submit.disabled=true;submit.style.opacity='.55';selectedBox.textContent='Choose a product from the suggestions.';
+    if(!q){results.style.display='none';results.innerHTML='';return;}
+    const list=db.filter(x=>String(x.id)!==from&&((String(x.name||'').toLowerCase().includes(q))||String(x.code||'').toLowerCase().includes(q)||normalizeItemBarcodeEntries(x).some(b=>b.active&&String(b.code).toLowerCase().includes(q)))).slice(0,20);
+    results.style.display='block';
+    results.innerHTML=list.length?list.map(x=>`<button type="button" data-product-id="${escapeHtml(x.id)}" style="display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid var(--border,#ddd);background:var(--surface,#fff);color:inherit"><b>${escapeHtml(x.name||'Unnamed product')}</b><div style="font-size:12px;color:var(--muted,#666);margin-top:3px">MRP ${escapeHtml(moneyShort(x.mrp))} · Rate ${escapeHtml(moneyShort(x.rate))}</div></button>`).join(''):'<div style="padding:12px;color:var(--muted,#666);font-size:13px">No matching product found.</div>';
+    results.querySelectorAll('[data-product-id]').forEach(b=>b.addEventListener('click',()=>{const x=db.find(v=>String(v.id)===b.dataset.productId);if(x)choose(x);}));
+  };
+  search.addEventListener('input',render);
+  submit.addEventListener('click',()=>{
+    if(!dest)return;
+    const code=String(overlay.querySelector('#db-shift-barcode').value||'').trim();
+    if(!itemHasBarcode(old,code)){alert('Barcode is not active on the source product.');return;}
+    if(!confirm('Shift barcode '+code+' from '+old.name+' to '+dest.name+'? Old bills will remain unchanged.'))return;
+    const norm=code.toUpperCase(),history=getBarcodeShiftHistory();
+    const next=db.map(x=>{
+      if(String(x.id)===from){const moved=normalizeItemBarcodeEntries(x).map(b=>b.code.toUpperCase()===norm?{...b,active:false,updatedAt:new Date().toISOString()}:b),remaining=moved.find(b=>b.active);return {...x,code:String(x.code||'').toUpperCase()===norm?(remaining?.code||''):x.code,barcodes:moved};}
+      if(String(x.id)===String(dest.id)){const a=normalizeItemBarcodeEntries(x);if(!a.some(b=>b.code.toUpperCase()===norm))a.push({code,active:true,source:'shift',createdAt:new Date().toISOString()});else a.forEach(b=>{if(b.code.toUpperCase()===norm)b.active=true});return {...x,barcodes:a,code:x.code||code};}
+      return x;
+    });
+    history.unshift({barcode:code,fromItemId:old.id,fromItemName:old.name,toItemId:dest.id,toItemName:dest.name,at:new Date().toISOString()});
+    saveBarcodeShiftHistory(history);saveItemDB(next);close();alert('Barcode shifted successfully.');renderItemDatabase();renderBillingSearch();
+  });
+  requestAnimationFrame(()=>search.focus());
+}
 function renderBarcodeManager(targetId,item){const box=document.getElementById(targetId);if(!box)return;const entries=normalizeItemBarcodeEntries(item);box.innerHTML=entries.length?entries.map((b,i)=>'<div class="barcode-manager-row"><span><b>'+escapeHtml(b.code)+'</b><br><small>'+(b.active?'Active':'Inactive')+' · '+escapeHtml(b.source||'legacy')+'</small></span><span class="barcode-manager-actions"><button type="button" onclick="toggleManagedBarcode('+Number(item.id)+','+i+',\''+targetId+'\')">'+(b.active?'Deactivate':'Activate')+'</button><button type="button" class="barcode-manager-delete" onclick="deleteManagedBarcode('+Number(item.id)+','+i+',\''+targetId+'\')" aria-label="Delete barcode '+escapeHtml(b.code)+'" title="Delete barcode">🗑️ Delete</button></span></div>').join(''):'<small>No barcode saved.</small>'}
 function toggleManagedBarcode(itemId,index,targetId){const db=getItemDB(),i=db.findIndex(x=>String(x.id)===String(itemId));if(i<0)return;const a=normalizeItemBarcodeEntries(db[i]);if(!a[index])return;const b=a[index];if(!b.active&&resolveBarcodeMatches(b.code).some(x=>String(x.id)!==String(itemId))){alert('This barcode is active on another product. Resolve duplicate mapping first.');return;}a[index]={...b,active:!b.active,updatedAt:new Date().toISOString()};db[i]={...db[i],barcodes:a};saveItemDB(db);const item=db[i];renderBarcodeManager(targetId,item);renderBillingSearch()}
 function deleteManagedBarcode(itemId,index,targetId){const db=getItemDB(),i=db.findIndex(x=>String(x.id)===String(itemId));if(i<0)return;const item={...db[i]},entries=normalizeItemBarcodeEntries(item),entry=entries[index];if(!entry)return;const isPrimary=String(item.code||'').trim().toUpperCase()===entry.code.toUpperCase();const warning=isPrimary?'\nThis is the primary barcode. The first remaining active barcode will become primary, if available.':' ';if(!confirm('Permanently delete barcode '+entry.code+'?'+warning+'\nPast invoices will not be changed.'))return;const remaining=entries.filter((_,n)=>n!==index);if(isPrimary){const nextPrimary=remaining.find(b=>b.active)||remaining[0];item.code=nextPrimary?nextPrimary.code:'';}item.barcodes=remaining;db[i]=item;try{saveItemDB(db);}catch(err){alert('Could not delete barcode: '+(err?.message||err));return;}renderBarcodeManager(targetId,db[i]);renderItemDatabase();renderBillingSearch();}
-function addDBManagedBarcode(){const id=document.getElementById('db-edit-id')?.value,code=document.getElementById('db-add-barcode')?.value;if(!id){alert('Save the product first.');return;}try{if(addBarcodeToItem(id,code)){document.getElementById('db-add-barcode').value='';renderBarcodeManager('db-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
-function addPOSManagedBarcode(){const id=document.getElementById('pos-item-edit-id')?.value,code=document.getElementById('pos-add-barcode')?.value;try{if(addBarcodeToItem(id,code)){document.getElementById('pos-add-barcode').value='';renderBarcodeManager('pos-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
+async function addDBManagedBarcode(){const id=document.getElementById('db-edit-id')?.value,code=document.getElementById('db-add-barcode')?.value;if(!id){alert('Save the product first.');return;}try{if(await addBarcodeToItem(id,code)){document.getElementById('db-add-barcode').value='';renderBarcodeManager('db-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
+async function addPOSManagedBarcode(){const id=document.getElementById('pos-item-edit-id')?.value,code=document.getElementById('pos-add-barcode')?.value;try{if(await addBarcodeToItem(id,code)){document.getElementById('pos-add-barcode').value='';renderBarcodeManager('pos-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
 function getItemDB(){
   try{const raw=localStorage.getItem(ITEM_DB_KEY);if(raw!==null){const x=JSON.parse(raw);if(Array.isArray(x))return x.map(item=>{const entries=normalizeItemBarcodeEntries(item);return {...item,barcodes:entries};});}}catch(e){}
   const seeded=XLS_ITEM_DATA.map(x=>({...x,barcodes:normalizeItemBarcodeEntries(x)}));localStorage.setItem(ITEM_DB_KEY,JSON.stringify(seeded));return seeded;
@@ -7017,7 +7108,7 @@ function findBarcodeOwner(code,excludeId=null){
   return getItemDB().find(x=>String(x.id)!==String(excludeId) && String(x.code||'').trim().toUpperCase()===c) || null;
 }
 
-function saveDBItem(){
+async function saveDBItem(){
   const name=document.getElementById("db-name").value.trim();
   if(!name){alert("Enter item name");return;}
   const db=getItemDB(), id=document.getElementById("db-edit-id").value;
@@ -7039,7 +7130,7 @@ function saveDBItem(){
   };
   if(enteredCode&&!itemHasBarcode(item,enteredCode)){
     const matches=db.filter(x=>String(x.id)!==String(newId)&&itemHasBarcode(x,enteredCode));
-    const choice=matches.length?barcodeDuplicateChoice(enteredCode,newId):'none';if(choice==='cancel')return;
+    const choice=matches.length?await barcodeDuplicateChoice(enteredCode,newId):'none';if(choice==='cancel')return;
     if(choice==='replace')matches.forEach(m=>{const mi=db.findIndex(x=>String(x.id)===String(m.id));db[mi]={...db[mi],barcodes:normalizeItemBarcodeEntries(db[mi]).map(b=>b.code.toUpperCase()===enteredCode.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});
     const prior=item.barcodes.find(b=>b.code.toUpperCase()===enteredCode.toUpperCase());if(prior){prior.active=true;prior.updatedAt=new Date().toISOString();}else item.barcodes.push({code:enteredCode,active:true,source:'primary',createdAt:new Date().toISOString()});
   }
@@ -8760,7 +8851,7 @@ function closeBillingNewItemModal(){
   if(bl)bl.style.display='none';if(bv){bv.style.display='none';bv.textContent='—';}if(nf)nf.style.display='none';if(pn)pn.value='';
 }
 
-function saveBillingNewItemModal(){
+async function saveBillingNewItemModal(){
   const modal=document.getElementById('billing-new-item-modal');
   const input=document.getElementById('billing-search');
   const scannedBarcode=billingBarcodeText(modal?.dataset.itemBarcode||'');
@@ -8785,7 +8876,7 @@ function saveBillingNewItemModal(){
   const item={id:newId,code:enteredCode,name,mrp,rate,purchase,tax,taxInclusive:inclusiveRaw,barcodes:[]};
   if(enteredCode){
     const matches=resolveBarcodeMatches(enteredCode).filter(x=>String(x.id)!==String(newId));
-    const choice=matches.length?barcodeDuplicateChoice(enteredCode,newId):'none';
+    const choice=matches.length?await barcodeDuplicateChoice(enteredCode,newId):'none';
     if(choice==='cancel')return;
     if(choice==='replace')matches.forEach(m=>{const mi=db.findIndex(x=>String(x.id)===String(m.id));if(mi>=0)db[mi]={...db[mi],barcodes:normalizeItemBarcodeEntries(db[mi]).map(b=>b.code.toUpperCase()===enteredCode.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});
     item.barcodes.push({code:enteredCode,active:true,source:scannedBarcode?'scanner':'manual',createdAt:new Date().toISOString()});
@@ -8855,7 +8946,7 @@ function closePOSItemEdit(){
   const overlay=document.getElementById('pos-item-edit-overlay');
   if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
 }
-function savePOSItemEdit(){
+async function savePOSItemEdit(){
   const id=document.getElementById('pos-item-edit-id')?.value||'';
   const name=document.getElementById('pos-item-edit-name')?.value.trim()||'';
   if(!name){alert('Enter item name');return;}
@@ -8869,7 +8960,7 @@ function savePOSItemEdit(){
     purchase:Number(document.getElementById('pos-item-edit-purchase')?.value)||0,
     tax:Number(document.getElementById('pos-item-edit-tax')?.value)||0,
     taxInclusive:document.getElementById('pos-item-edit-inclusive')?.value.trim()||'N',barcodes:normalizeItemBarcodeEntries(db[index])};
-  if(code&&!itemHasBarcode(item,code)){const matches=db.filter(x=>String(x.id)!==String(id)&&itemHasBarcode(x,code));const choice=matches.length?barcodeDuplicateChoice(code,id):'none';if(choice==='cancel')return;if(choice==='replace')matches.forEach(m=>{const mi=db.findIndex(x=>String(x.id)===String(m.id));db[mi]={...db[mi],barcodes:normalizeItemBarcodeEntries(db[mi]).map(b=>b.code.toUpperCase()===code.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});const prior=item.barcodes.find(b=>b.code.toUpperCase()===code.toUpperCase());if(prior){prior.active=true;prior.updatedAt=new Date().toISOString();}else item.barcodes.push({code,active:true,source:'primary',createdAt:new Date().toISOString()});}
+  if(code&&!itemHasBarcode(item,code)){const matches=db.filter(x=>String(x.id)!==String(id)&&itemHasBarcode(x,code));const choice=matches.length?await barcodeDuplicateChoice(code,id):'none';if(choice==='cancel')return;if(choice==='replace')matches.forEach(m=>{const mi=db.findIndex(x=>String(x.id)===String(m.id));db[mi]={...db[mi],barcodes:normalizeItemBarcodeEntries(db[mi]).map(b=>b.code.toUpperCase()===code.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});const prior=item.barcodes.find(b=>b.code.toUpperCase()===code.toUpperCase());if(prior){prior.active=true;prior.updatedAt=new Date().toISOString();}else item.barcodes.push({code,active:true,source:'primary',createdAt:new Date().toISOString()});}
   db[index]=item;saveItemDB(db);
   billingCart.forEach(cartItem=>{
     if(String(cartItem.id)!==String(item.id))return;
@@ -17134,7 +17225,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
     const confirmButton=el('bbl-confirm');
     if(confirmButton)confirmButton.disabled=true;
   };
-  window.confirmBillingBarcodeLink=function(){
+  window.confirmBillingBarcodeLink=async function(){
     if(!selectedItemId||!scannedCode)return;
     const db=getItemDB(),item=db.find(x=>String(x.id)===String(selectedItemId));
     if(!item){alert('Selected item was not found. Please select it again.');return;}
@@ -17150,7 +17241,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
     try{
       // Add the scanned code to this product's barcode list as an additional
       // active barcode. addBarcodeToItem preserves the existing primary code.
-      const saved=addBarcodeToItem(item.id,scannedCode,source==='camera'?'billing-camera-link':'billing-scanner-link',null);
+      const saved=await addBarcodeToItem(item.id,scannedCode,source==='camera'?'billing-camera-link':'billing-scanner-link',null);
       const updated=getItemDB().find(x=>String(x.id)===String(item.id));
       if(!saved||!updated||!itemHasBarcode(updated,scannedCode)){
         alert('Barcode was not saved to this product. No changes were made.');
@@ -19277,11 +19368,11 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
     }else if(typeof renderBarcodeManager==='function')renderBarcodeManager('pos-barcode-manager-list',item);
     if(typeof renderBillingSearch==='function')renderBillingSearch();
   }
-  function saveScannedCode(code){
+  async function saveScannedCode(code){
     const id=target==='db'?$('db-edit-id')?.value:$('pos-item-edit-id')?.value;
     if(!id){status('Save the product first, then scan its barcode.');return false;}
     try{
-      const added=addBarcodeToItem(id,code,'camera');
+      const added=await addBarcodeToItem(id,code,'camera');
       if(added){renderTarget();status('✓ Barcode '+code+' saved to this product.');if(typeof playScanSuccessSound==='function')playScanSuccessSound();if(navigator.vibrate)navigator.vibrate(55);setTimeout(()=>window.closeItemEditBarcodeCamera(),650);return true;}
       const item=getItemDB().find(x=>String(x.id)===String(id));
       if(item&&itemHasBarcode(item,code)){status('This barcode is already saved on this product.');return false;}
