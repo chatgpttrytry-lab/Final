@@ -8333,6 +8333,7 @@ function billingCameraResume(){
   scanBillingCameraFrame();
 }
 function billingCameraShowNotFound(code){
+  billingBarcodePendingNotFound=billingBarcodeText(code);
   billingCameraPaused=true;
   const el=document.getElementById('billing-camera-notfound');if(el){el.style.display='block';const c=document.getElementById('billing-camera-notfound-code');if(c)c.textContent=code;}
   const actions=document.getElementById('billing-camera-actions');if(actions)actions.style.display='grid';
@@ -8431,6 +8432,8 @@ function closeBillingCameraScanner(){
   if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
   const video=document.getElementById('billing-camera-video');
   if(video){try{video.pause()}catch(e){};video.srcObject=null;}
+  const billingSearchInput=document.getElementById('billing-search');
+  if(billingSearchInput)billingSearchInput.setAttribute('inputmode','search');
   try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}catch(e){}
 }
 async function openBillingCameraScanner(){
@@ -8438,6 +8441,22 @@ async function openBillingCameraScanner(){
   const overlay=document.getElementById('billing-camera-overlay'),video=document.getElementById('billing-camera-video'),msg=document.getElementById('billing-camera-msg');
   if(!overlay||!video||!msg)return;
   overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
+  // Keep the Android keyboard hidden for the entire camera-scanning session.
+  const billingSearchInput=document.getElementById('billing-search');
+  if(billingSearchInput){
+    billingSearchInput.setAttribute('inputmode','none');
+    billingSearchInput.blur();
+    // If another billing handler tries to focus search while scanning, reject it.
+    if(!billingSearchInput._cameraKeyboardGuard){
+      billingSearchInput._cameraKeyboardGuard=true;
+      billingSearchInput.addEventListener('focus',function(){
+        if(document.getElementById('billing-camera-overlay')?.classList.contains('open')){
+          this.setAttribute('inputmode','none');
+          this.blur();
+        }
+      },true);
+    }
+  }
   const nf=document.getElementById('billing-camera-notfound');if(nf)nf.style.display='none';
   const actions=document.getElementById('billing-camera-actions');if(actions)actions.style.display='none';
   msg.textContent='Starting live rear camera…';billingCameraFacing='environment';billingCameraPaused=false;billingCameraLastCode='';billingCameraLastCodeAt=0;billingCameraLastSeenAt=0;billingCameraTorch=false;billingCameraCropCanvas=null;const added=document.getElementById('billing-camera-added');if(added)added.classList.remove('show','flash');billingCameraSetState('STARTING CAMERA…');billingCameraUpdateCartSummary();
@@ -8547,7 +8566,7 @@ function updateBillingBarcodeToggle(){const b=document.getElementById('billing-b
 function setBillingBarcodeMode(on){billingBarcodeMode=!!on;try{localStorage.setItem('upi-billing-barcode-mode',billingBarcodeMode?'1':'0')}catch(e){}billingBarcodePendingNotFound='';billingBarcodeRapid=false;billingBarcodeScanBuffer='';billingBarcodeLastKeyTime=0;updateBillingBarcodeToggle();renderBillingSearch();const input=document.getElementById('billing-search');if(input&&billingBarcodeMode)requestAnimationFrame(()=>{try{input.focus({preventScroll:true})}catch(e){input.focus()}})}
 function toggleBillingBarcodeMode(){setBillingBarcodeMode(!billingBarcodeMode)}
 function billingBarcodeKeyboardMode(){setBillingBarcodeMode(false);clearBillingSearchOnly(true)}
-function renderBillingBarcodeNotFound(code){const box=document.getElementById('billing-search-results');if(!box)return;box.innerHTML='<div class="billing-barcode-not-found"><div class="billing-barcode-not-found-title">⚠ Barcode Not Found</div><div class="billing-barcode-not-found-code">'+escapeHtml(code)+'</div><div class="billing-barcode-not-found-actions"><button type="button" class="billing-barcode-add" onclick="addNewItemFromBillingBarcode()">➕ Add New Product</button><button type="button" class="billing-barcode-keyboard" onclick="billingBarcodeKeyboardMode()">⌨ Keyboard / Search Again</button></div></div>'}
+function renderBillingBarcodeNotFound(code){const box=document.getElementById('billing-search-results');if(!box)return;box.innerHTML='<div class="billing-barcode-not-found"><div class="billing-barcode-not-found-title">⚠ Barcode Not Found</div><div class="billing-barcode-not-found-code">'+escapeHtml(code)+'</div><div class="billing-barcode-not-found-actions"><button type="button" class="billing-barcode-add" onclick="addNewItemFromBillingBarcode()">➕ Add New Product</button><button type="button" class="billing-barcode-add" onclick="openBillingBarcodeLinkDialog(\'hardware\')">🔗 Link Existing Item</button><button type="button" class="billing-barcode-keyboard" onclick="billingBarcodeKeyboardMode()">⌨ Keyboard / Search Again</button></div></div>'}
 function showBillingScanAddedFeedback(item){
   const host=document.getElementById('billing-search');
   if(!host)return;
@@ -8779,13 +8798,14 @@ function addDBItemToBilling(id){
   if(search){
     search.value="";
     renderBillingSearch();
-    // After every item touch/add, immediately prepare the search box for the next item.
-    // Keep focus on the search field so the cashier can type the next item without another tap.
-    requestAnimationFrame(()=>{
-      try{ search.focus({preventScroll:true}); }catch(e){ search.focus(); }
-      const end=search.value.length;
-      try{ search.setSelectionRange(end,end); }catch(e){}
-    });
+    // Camera scanning must never summon the on-screen keyboard after an item is added.
+    if(!document.getElementById('billing-camera-overlay')?.classList.contains('open')){
+      requestAnimationFrame(()=>{
+        try{ search.focus({preventScroll:true}); }catch(e){ search.focus(); }
+        const end=search.value.length;
+        try{ search.setSelectionRange(end,end); }catch(e){}
+      });
+    }
   }
   const b=document.getElementById("billing-overlay"); if(!b.classList.contains("open"))openBilling();
 }
@@ -12531,7 +12551,7 @@ window.bsLegacyPhysicalPrint=()=>{const dims=$('bs-size').value.split('x');docum
 })();
 </script>
 
-<div id="billing-camera-overlay" class="billing-camera-overlay" aria-hidden="true">
+<div id="billing-camera-overlay" class="billing-camera-overlay" aria-hidden="true" onclick="if(event.target===this)closeBillingCameraScanner()">
   <div id="billing-camera-card" class="billing-camera-card">
     <div class="billing-camera-head" id="billing-camera-drag-handle" title="Drag to move • use corner to resize"><div><b>📷 Live Barcode Scanner</b><small id="billing-camera-msg">Starting camera…</small></div><div class="billing-camera-head-actions"><button type="button" onclick="billingCameraToggleTorch()" aria-label="Toggle flash" title="Flash">⚡</button><button type="button" onclick="billingCameraSwitch()" aria-label="Switch camera" title="Front / Back">🔄</button><button type="button" onclick="billingCameraFullscreen()" aria-label="Fullscreen" title="Fullscreen">⛶</button><button type="button" onclick="closeBillingCameraScanner()" aria-label="Close camera" title="Close">×</button></div></div>
     <div id="billing-camera-view" class="billing-camera-view"><video id="billing-camera-video" playsinline muted></video><div class="billing-camera-guide"></div><div class="billing-camera-green-flash"></div><div id="billing-camera-scan-state" class="billing-camera-scan-state">READY TO SCAN</div></div>
@@ -12542,14 +12562,14 @@ window.bsLegacyPhysicalPrint=()=>{const dims=$('bs-size').value.split('x');docum
     </div>
     <div id="billing-camera-cart-summary" class="billing-camera-cart-summary"><span>Items: <b id="billing-camera-total-items">0</b></span><span>Qty: <b id="billing-camera-total-qty">0</b></span><span>Payable: <b id="billing-camera-total-payable">₹0</b></span></div>
     <div id="billing-camera-notfound" class="billing-camera-notfound"><b>⚠ Barcode Not Found</b><span id="billing-camera-notfound-code"></span></div>
-    <div id="billing-camera-actions" class="billing-camera-actions"><button type="button" onclick="billingCameraAddNew()">➕ Add New Item</button><button type="button" onclick="billingCameraResume()">🔄 Scan Again</button><button type="button" onclick="closeBillingCameraScanner()">✕ Close</button></div>
+    <div id="billing-camera-actions" class="billing-camera-actions"><button type="button" onclick="billingCameraAddNew()">➕ Add New Item</button><button type="button" onclick="openBillingBarcodeLinkDialog('camera')">🔗 Link Existing</button><button type="button" onclick="billingCameraResume()">🔄 Scan Again</button><button type="button" onclick="closeBillingCameraScanner()">✕ Close</button></div>
     <div class="billing-camera-foot"><b>CONTINUOUS SCAN</b> • Scan → Auto Add → next item • Same item scan = Qty +1 • Move barcode away, then scan again</div><div id="billing-camera-resize-handle" class="billing-camera-resize-handle" title="Drag to resize" aria-label="Resize camera window"></div>
   </div>
 </div>
 <style>
 .billing-camera-overlay{position:fixed;inset:0;background:transparent;z-index:99999;display:none;align-items:flex-start;justify-content:flex-end;padding:72px 10px 10px;pointer-events:none}.billing-camera-overlay.open{display:flex}.billing-camera-card{width:min(350px,calc(100vw - 20px));max-height:58dvh;background:var(--surface,#fff);color:var(--text,#111);border-radius:16px;overflow:hidden;box-shadow:0 12px 38px rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.12);pointer-events:auto}.billing-camera-head{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-bottom:1px solid var(--border,#ddd)}.billing-camera-head b{display:block;font-size:13px}.billing-camera-head small{display:block;margin-top:2px;font-size:9px;color:var(--muted,#777)}.billing-camera-head-actions{display:flex;gap:4px}.billing-camera-head-actions button{width:32px;height:32px;border:0;border-radius:8px;background:var(--surface2,#f3f3f3);font-size:15px;cursor:pointer}.billing-camera-view{position:relative;background:#000;aspect-ratio:16/10;overflow:hidden}.billing-camera-view video{width:100%;height:100%;object-fit:cover;display:block}.billing-camera-guide{position:absolute;left:8%;right:8%;top:30%;height:40%;border:2px solid #fff;border-radius:9px;box-shadow:0 0 0 999px rgba(0,0,0,.30);pointer-events:none}.billing-camera-guide:after{content:'BARCODE ONLY';position:absolute;left:50%;top:-18px;transform:translateX(-50%);padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.62);color:#fff;font-size:7px;font-weight:900;letter-spacing:.5px;white-space:nowrap}.billing-camera-green-flash{position:absolute;inset:0;background:rgba(34,197,94,.40);opacity:0;pointer-events:none}.billing-camera-view.scan-hit .billing-camera-green-flash{animation:billingScanFlash .20s ease-out}@keyframes billingScanFlash{0%{opacity:0}35%{opacity:1}100%{opacity:0}}.billing-camera-scan-state{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.70);color:#fff;font-size:8px;font-weight:900;letter-spacing:.3px;white-space:nowrap}.billing-camera-added{display:none;margin:7px 9px 0;padding:8px 10px;border:1px solid rgba(34,197,94,.38);border-radius:11px;background:rgba(34,197,94,.08);transition:transform .12s,background .18s}.billing-camera-added.show{display:block;animation:billingAddedPop .18s ease-out}.billing-camera-added.flash{background:rgba(34,197,94,.20)}@keyframes billingAddedPop{from{opacity:.4;transform:scale(.98)}to{opacity:1;transform:scale(1)}}.billing-camera-added-badge{font-size:8px;font-weight:900;color:#168a45}.billing-camera-added-name{font-size:12px;font-weight:900;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.billing-camera-added-meta{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:10px;font-weight:900;color:var(--blue)}.billing-camera-cart-summary{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:5px;padding:6px 9px 1px}.billing-camera-cart-summary span{padding:6px 5px;border-radius:8px;background:var(--surface2);text-align:center;font-size:8px;color:var(--muted);font-weight:800}.billing-camera-cart-summary b{display:block;color:var(--blue);font-size:10px;margin-top:2px}.billing-camera-notfound{display:none;margin:7px 9px 0;padding:8px 9px;border:1px solid rgba(211,59,59,.4);border-radius:10px;background:rgba(211,59,59,.07);color:#c62828;font-size:10px}.billing-camera-notfound span{display:block;margin-top:3px;font-weight:900;word-break:break-all}.billing-camera-actions{display:none;grid-template-columns:1.2fr 1fr .8fr;gap:5px;padding:7px 9px}.billing-camera-actions button{height:36px;border:0;border-radius:9px;font-size:9px;font-weight:900;cursor:pointer}.billing-camera-actions button:first-child{background:var(--blue);color:#fff}.billing-camera-actions button:nth-child(2){background:#e8f5e9;color:#168a45}.billing-camera-actions button:last-child{background:var(--surface2,#f3f3f3);color:var(--text,#111)}.billing-camera-foot{padding:7px 10px 9px;font-size:8px;color:var(--muted,#777);text-align:center}.billing-camera-overlay.open + *{}.billing-camera-card:fullscreen{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0}.billing-camera-card:fullscreen .billing-camera-view{flex:1;aspect-ratio:auto}@media(max-width:520px){.billing-camera-overlay{padding:66px 8px 8px;align-items:flex-start;justify-content:flex-end}.billing-camera-card{width:min(330px,calc(100vw - 16px));max-height:52dvh;border-radius:14px}.billing-camera-head{padding:7px 8px}.billing-camera-head-actions button{width:29px;height:29px;font-size:13px}.billing-camera-view{aspect-ratio:16/9}.billing-camera-added{margin:5px 7px 0;padding:6px 8px}.billing-camera-cart-summary{padding:5px 7px 1px;gap:4px}.billing-camera-actions{padding:5px 7px;gap:4px}.billing-camera-actions button{height:32px}.billing-camera-foot{padding:5px 7px 7px;font-size:7px}}
 
-.billing-camera-overlay.open{align-items:flex-start;justify-content:flex-start;padding:0;pointer-events:none}.billing-camera-card{position:fixed;left:var(--billing-cam-left,calc(100vw - 360px));top:var(--billing-cam-top,72px);width:var(--billing-cam-width,350px);height:var(--billing-cam-height,auto);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);min-width:270px;min-height:230px;resize:none;overflow:hidden;touch-action:none}.billing-camera-head{cursor:move;user-select:none;touch-action:none}.billing-camera-head-actions,.billing-camera-head-actions button{touch-action:auto}.billing-camera-resize-handle{position:absolute;right:2px;bottom:2px;width:28px;height:28px;z-index:20;cursor:nwse-resize;touch-action:none}.billing-camera-resize-handle:before{content:'↘';position:absolute;right:4px;bottom:2px;font-size:18px;font-weight:900;line-height:1;color:rgba(255,255,255,.85);text-shadow:0 1px 3px #000}.billing-camera-card{padding-bottom:2px}.billing-camera-view{min-height:120px}.billing-camera-card.is-dragging,.billing-camera-card.is-resizing{user-select:none}.billing-camera-card.is-dragging{box-shadow:0 16px 48px rgba(0,0,0,.58)}.billing-camera-card.is-resizing{box-shadow:0 16px 48px rgba(0,0,0,.58)}
+.billing-camera-overlay.open{align-items:flex-start;justify-content:flex-start;padding:0;pointer-events:auto}.billing-camera-card{position:fixed;left:var(--billing-cam-left,calc(100vw - 360px));top:var(--billing-cam-top,72px);width:var(--billing-cam-width,350px);height:var(--billing-cam-height,auto);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);min-width:270px;min-height:230px;resize:none;overflow:hidden;touch-action:none}.billing-camera-head{cursor:move;user-select:none;touch-action:none}.billing-camera-head-actions,.billing-camera-head-actions button{touch-action:auto}.billing-camera-resize-handle{position:absolute;right:2px;bottom:2px;width:28px;height:28px;z-index:20;cursor:nwse-resize;touch-action:none}.billing-camera-resize-handle:before{content:'↘';position:absolute;right:4px;bottom:2px;font-size:18px;font-weight:900;line-height:1;color:rgba(255,255,255,.85);text-shadow:0 1px 3px #000}.billing-camera-card{padding-bottom:2px}.billing-camera-view{min-height:120px}.billing-camera-card.is-dragging,.billing-camera-card.is-resizing{user-select:none}.billing-camera-card.is-dragging{box-shadow:0 16px 48px rgba(0,0,0,.58)}.billing-camera-card.is-resizing{box-shadow:0 16px 48px rgba(0,0,0,.58)}
 .billing-camera-card:fullscreen .billing-camera-resize-handle{display:none}
 @media(max-width:520px){.billing-camera-card{left:var(--billing-cam-left,8px);top:var(--billing-cam-top,66px);width:var(--billing-cam-width,min(330px,calc(100vw - 16px)));max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);min-width:250px;min-height:220px}.billing-camera-resize-handle{width:32px;height:32px}.billing-camera-resize-handle:before{font-size:20px}}
 </style>
@@ -16994,6 +17014,93 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
   if(root&&window.MutationObserver)new MutationObserver(suppressDBMultipleBarcodeAutofill).observe(root,{childList:true,subtree:true});
 })();
 </script>
+
+
+<!-- Safe barcode-not-found linking: reuses the existing Item Database and multi-barcode functions. -->
+<style id="billing-barcode-link-style">
+#billing-barcode-link-overlay{position:fixed;inset:0;z-index:100950;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.72)}
+#billing-camera-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#billing-barcode-link-overlay.open{display:flex}
+#billing-barcode-link-overlay .bbl-card{width:min(460px,100%);max-height:86dvh;overflow:auto;background:var(--surface,#17212b);color:var(--text,#f5f7fa);border:1px solid var(--border,#46515d);border-radius:15px;padding:13px;box-shadow:0 18px 55px #0009}
+#billing-barcode-link-overlay .bbl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;margin-bottom:10px}
+#billing-barcode-link-overlay .bbl-code{padding:10px;border-radius:9px;background:var(--surface2,#26323e);font-weight:900;word-break:break-all;margin-bottom:10px}
+#billing-barcode-link-overlay input{box-sizing:border-box;width:100%;padding:11px;border:1px solid var(--border,#52606d);border-radius:9px;background:var(--surface2,#26323e);color:var(--text,#fff);font-size:14px}
+#billing-barcode-link-overlay .bbl-results{display:grid;gap:6px;margin-top:9px;max-height:42dvh;overflow:auto}
+#billing-barcode-link-overlay .bbl-item{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:10px;border:1px solid var(--border,#46515d);border-radius:9px;background:var(--surface2,#26323e);color:var(--text,#fff);cursor:pointer}
+#billing-barcode-link-overlay .bbl-item.selected{border:2px solid var(--blue,#3989ee);background:color-mix(in srgb,var(--blue,#3989ee) 13%,var(--surface2,#26323e))}
+#billing-barcode-link-overlay .bbl-item small{display:block;color:var(--muted,#9aa6b2);margin-top:3px}
+#billing-barcode-link-overlay .bbl-actions{display:flex;gap:8px;margin-top:12px}
+#billing-barcode-link-overlay .bbl-actions button{flex:1;min-height:42px;border:1px solid var(--border,#52606d);border-radius:9px;background:var(--surface2,#26323e);color:var(--text,#fff);font-weight:900}
+#billing-barcode-link-overlay .bbl-actions .primary{background:#168a55;color:#fff;border-color:#168a55}
+</style>
+<div id="billing-barcode-link-overlay" aria-hidden="true">
+  <div class="bbl-card" role="dialog" aria-modal="true" aria-labelledby="bbl-title">
+    <div class="bbl-head"><span id="bbl-title">🔗 Link Barcode to Existing Item</span><button type="button" onclick="closeBillingBarcodeLinkDialog()" aria-label="Close">✕</button></div>
+    <div class="bbl-code"><small>SCANNED BARCODE</small><div id="bbl-code-value"></div></div>
+    <input id="bbl-search" type="search" placeholder="Search existing item name or barcode…" autocomplete="off" oninput="renderBillingBarcodeLinkItems()">
+    <div id="bbl-results" class="bbl-results"></div>
+    <div class="bbl-actions"><button type="button" onclick="closeBillingBarcodeLinkDialog()">Cancel</button><button type="button" class="primary" id="bbl-confirm" onclick="confirmBillingBarcodeLink()" disabled>✓ Link Barcode</button></div>
+  </div>
+</div>
+<script id="billing-barcode-link-script">
+(function(){
+  'use strict';
+  let source='hardware', scannedCode='', selectedItemId=null;
+  function el(id){return document.getElementById(id)}
+  window.openBillingBarcodeLinkDialog=function(from){
+    const code=billingBarcodeText(from==='camera'?(billingBarcodePendingNotFound||''):(billingBarcodePendingNotFound||el('billing-search')?.value||''));
+    if(!code){alert('Scanned barcode is not available. Scan the barcode again.');return;}
+    source=from==='camera'?'camera':'hardware';scannedCode=code;selectedItemId=null;
+    const overlay=el('billing-barcode-link-overlay');if(!overlay)return;
+    el('bbl-code-value').textContent=code;el('bbl-search').value='';el('bbl-confirm').disabled=true;
+    overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');renderBillingBarcodeLinkItems();
+    setTimeout(()=>el('bbl-search')?.focus(),80);
+  };
+  window.renderBillingBarcodeLinkItems=function(){
+    const host=el('bbl-results');if(!host)return;
+    const q=String(el('bbl-search')?.value||'').trim().toLowerCase();
+    const items=getItemDB().filter(item=>{
+      const name=String(item.name||'').toLowerCase();
+      const codes=normalizeItemBarcodeEntries(item).map(b=>b.code.toLowerCase()).join(' ');
+      return !q||name.includes(q)||codes.includes(q);
+    }).slice(0,150);
+    if(!items.length){host.innerHTML='<div style="padding:12px;color:var(--muted)">No matching existing items found.</div>';return;}
+    host.innerHTML=items.map(item=>{
+      const id=String(item.id),name=escapeHtml(item.name||'Unnamed item');
+      const detail='MRP '+moneyShort(item.mrp)+' · Rate '+moneyShort(item.rate);
+      const chosen=id===String(selectedItemId);
+      return '<button type="button" class="bbl-item'+(chosen?' selected':'')+'" onclick="selectBillingBarcodeLinkItem('+JSON.stringify(id)+')"><span><b>'+name+'</b><small>'+escapeHtml(detail)+'</small></span><strong>'+(chosen?'✓ Selected':'Select ›')+'</strong></button>';
+    }).join('');
+  };
+  window.selectBillingBarcodeLinkItem=function(id){selectedItemId=String(id);el('bbl-confirm').disabled=false;renderBillingBarcodeLinkItems();};
+  window.closeBillingBarcodeLinkDialog=function(){const overlay=el('billing-barcode-link-overlay');if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}selectedItemId=null;};
+  window.confirmBillingBarcodeLink=function(){
+    if(!selectedItemId||!scannedCode)return;
+    const db=getItemDB(),item=db.find(x=>String(x.id)===String(selectedItemId));
+    if(!item){alert('Selected item was not found. Please select it again.');return;}
+    if(itemHasBarcode(item,scannedCode)){
+      closeBillingBarcodeLinkDialog();
+      addDBItemToBilling(item.id);showBillingScanAddedFeedback(item);
+      if(source==='camera'&&el('billing-camera-overlay')?.classList.contains('open'))billingCameraResume();
+      else{billingBarcodePendingNotFound='';renderBillingSearch();}
+      return;
+    }
+    const otherMatches=resolveBarcodeMatches(scannedCode).filter(x=>String(x.id)!==String(item.id));
+    if(otherMatches.length){alert('This barcode is already active on another item: '+otherMatches.map(x=>x.name).join(', ')+'. No changes were made. Resolve the existing duplicate mapping first.');return;}
+    try{
+      const saved=addBarcodeToItem(item.id,scannedCode,source==='camera'?'billing-camera-link':'billing-scanner-link','none');
+      if(!saved){alert('Barcode was not saved. No changes were made.');return;}
+      closeBillingBarcodeLinkDialog();
+      const updated=getItemDB().find(x=>String(x.id)===String(item.id))||item;
+      addDBItemToBilling(updated.id);showBillingScanAddedFeedback(updated);
+      if(source==='camera'&&el('billing-camera-overlay')?.classList.contains('open'))billingCameraResume();
+      else{billingBarcodePendingNotFound='';renderBillingSearch();}
+    }catch(err){alert(err?.message||'Could not save the barcode. No changes were made.');}
+  };
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('billing-barcode-link-overlay')?.classList.contains('open'))closeBillingBarcodeLinkDialog();});
+})();
+</script>
+
 </body>
 
 <style id="bs-sticker-content-fit-final">
