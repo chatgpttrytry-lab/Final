@@ -8276,13 +8276,40 @@ function playScanSuccessSound(){
     if(!scanAudioContext)scanAudioContext=new AC();
     const play=()=>{
       try{
-        const ac=scanAudioContext,now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
-        o.type='square';o.frequency.setValueAtTime(1150,now);o.frequency.setValueAtTime(1450,now+.13);
-        g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.32,now+.012);
-        g.gain.setValueAtTime(.32,now+.105);g.gain.setValueAtTime(.0001,now+.12);
-        g.gain.setValueAtTime(.0001,now+.14);g.gain.exponentialRampToValueAtTime(.32,now+.152);
-        g.gain.setValueAtTime(.32,now+.245);g.gain.exponentialRampToValueAtTime(.0001,now+.27);
-        o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+.28);
+        const ac=scanAudioContext,now=ac.currentTime;
+        // Match the secondary mobile scanner's clear double success beep.
+        [{f:1320,t:0,d:.16},{f:1680,t:.19,d:.19}].forEach(n=>{
+          const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
+          o.frequency.setValueAtTime(n.f,now+n.t);
+          g.gain.setValueAtTime(.0001,now+n.t);
+          g.gain.exponentialRampToValueAtTime(.42,now+n.t+.018);
+          g.gain.setValueAtTime(.42,now+n.t+n.d*.62);
+          g.gain.exponentialRampToValueAtTime(.0001,now+n.t+n.d);
+          o.connect(g);g.connect(ac.destination);o.start(now+n.t);o.stop(now+n.t+n.d+.015);
+        });
+      }catch(e){}
+    };
+    if(scanAudioContext.state==='running')play();
+    else scanAudioContext.resume().then(play).catch(()=>{});
+  }catch(e){}
+}
+function playScanErrorSound(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!scanAudioContext)scanAudioContext=new AC();
+    const play=()=>{
+      try{
+        const ac=scanAudioContext,now=ac.currentTime;
+        // Match the secondary mobile scanner's lower double error beep.
+        [{f:390,t:0,d:.22},{f:285,t:.25,d:.24}].forEach(n=>{
+          const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
+          o.frequency.setValueAtTime(n.f,now+n.t);
+          g.gain.setValueAtTime(.0001,now+n.t);
+          g.gain.exponentialRampToValueAtTime(.34,now+n.t+.018);
+          g.gain.setValueAtTime(.34,now+n.t+n.d*.62);
+          g.gain.exponentialRampToValueAtTime(.0001,now+n.t+n.d);
+          o.connect(g);g.connect(ac.destination);o.start(now+n.t);o.stop(now+n.t+n.d+.015);
+        });
       }catch(e){}
     };
     if(scanAudioContext.state==='running')play();
@@ -8333,6 +8360,8 @@ function billingCameraResume(){
   scanBillingCameraFrame();
 }
 function billingCameraShowNotFound(code){
+  playScanErrorSound();
+  try{if(navigator.vibrate)navigator.vibrate([90,55,90]);}catch(e){}
   billingBarcodePendingNotFound=billingBarcodeText(code);
   billingCameraPaused=true;
   const el=document.getElementById('billing-camera-notfound');if(el){el.style.display='block';const c=document.getElementById('billing-camera-notfound-code');if(c)c.textContent=code;}
@@ -17027,11 +17056,23 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
 #billing-barcode-link-overlay input{box-sizing:border-box;width:100%;padding:11px;border:1px solid var(--border,#52606d);border-radius:9px;background:var(--surface2,#26323e);color:var(--text,#fff);font-size:14px}
 #billing-barcode-link-overlay .bbl-results{display:grid;gap:6px;margin-top:9px;max-height:42dvh;overflow:auto}
 #billing-barcode-link-overlay .bbl-item{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:10px;border:1px solid var(--border,#46515d);border-radius:9px;background:var(--surface2,#26323e);color:var(--text,#fff);cursor:pointer}
-#billing-barcode-link-overlay .bbl-item.selected{border:2px solid var(--blue,#3989ee);background:color-mix(in srgb,var(--blue,#3989ee) 13%,var(--surface2,#26323e))}
+#billing-barcode-link-overlay .bbl-item.selected,
+#billing-barcode-link-overlay .bbl-results button.bbl-item.selected{
+  border:2px solid #22c55e!important;
+  background:#145c40!important;
+  color:#ffffff!important;
+  box-shadow:0 0 0 2px rgba(34,197,94,.22)!important;
+}
+#billing-barcode-link-overlay .bbl-item.selected b,
+#billing-barcode-link-overlay .bbl-item.selected strong,
+#billing-barcode-link-overlay .bbl-item.selected small{
+  color:#ffffff!important;
+}
 #billing-barcode-link-overlay .bbl-item small{display:block;color:var(--muted,#9aa6b2);margin-top:3px}
 #billing-barcode-link-overlay .bbl-actions{display:flex;gap:8px;margin-top:12px}
 #billing-barcode-link-overlay .bbl-actions button{flex:1;min-height:42px;border:1px solid var(--border,#52606d);border-radius:9px;background:var(--surface2,#26323e);color:var(--text,#fff);font-weight:900}
 #billing-barcode-link-overlay .bbl-actions .primary{background:#168a55;color:#fff;border-color:#168a55}
+#billing-barcode-link-overlay .bbl-actions .primary:disabled{background:#34404b!important;color:#89949e!important;border-color:#52606d!important;opacity:.75;cursor:not-allowed}
 </style>
 <div id="billing-barcode-link-overlay" aria-hidden="true">
   <div class="bbl-card" role="dialog" aria-modal="true" aria-labelledby="bbl-title">
@@ -17069,11 +17110,25 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
       const id=String(item.id),name=escapeHtml(item.name||'Unnamed item');
       const detail='MRP '+moneyShort(item.mrp)+' · Rate '+moneyShort(item.rate);
       const chosen=id===String(selectedItemId);
-      return '<button type="button" class="bbl-item'+(chosen?' selected':'')+'" onclick="selectBillingBarcodeLinkItem('+JSON.stringify(id)+')"><span><b>'+name+'</b><small>'+escapeHtml(detail)+'</small></span><strong>'+(chosen?'✓ Selected':'Select ›')+'</strong></button>';
+      return '<button type="button" class="bbl-item'+(chosen?' selected':'')+'" data-item-id="'+encodeURIComponent(id)+'"><span><b>'+name+'</b><small>'+escapeHtml(detail)+'</small></span><strong>'+(chosen?'✓ Selected':'Select ›')+'</strong></button>';
     }).join('');
+    host.querySelectorAll('.bbl-item[data-item-id]').forEach(button=>{
+      button.addEventListener('click',()=>window.selectBillingBarcodeLinkItem(decodeURIComponent(button.dataset.itemId||'')));
+    });
   };
-  window.selectBillingBarcodeLinkItem=function(id){selectedItemId=String(id);el('bbl-confirm').disabled=false;renderBillingBarcodeLinkItems();};
-  window.closeBillingBarcodeLinkDialog=function(){const overlay=el('billing-barcode-link-overlay');if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}selectedItemId=null;};
+  window.selectBillingBarcodeLinkItem=function(id){
+    selectedItemId=String(id);
+    const confirmButton=el('bbl-confirm');
+    if(confirmButton)confirmButton.disabled=!selectedItemId;
+    renderBillingBarcodeLinkItems();
+  };
+  window.closeBillingBarcodeLinkDialog=function(){
+    const overlay=el('billing-barcode-link-overlay');
+    if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
+    selectedItemId=null;
+    const confirmButton=el('bbl-confirm');
+    if(confirmButton)confirmButton.disabled=true;
+  };
   window.confirmBillingBarcodeLink=function(){
     if(!selectedItemId||!scannedCode)return;
     const db=getItemDB(),item=db.find(x=>String(x.id)===String(selectedItemId));
@@ -17088,10 +17143,15 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
     const otherMatches=resolveBarcodeMatches(scannedCode).filter(x=>String(x.id)!==String(item.id));
     if(otherMatches.length){alert('This barcode is already active on another item: '+otherMatches.map(x=>x.name).join(', ')+'. No changes were made. Resolve the existing duplicate mapping first.');return;}
     try{
-      const saved=addBarcodeToItem(item.id,scannedCode,source==='camera'?'billing-camera-link':'billing-scanner-link','none');
-      if(!saved){alert('Barcode was not saved. No changes were made.');return;}
+      // Add the scanned code to this product's barcode list as an additional
+      // active barcode. addBarcodeToItem preserves the existing primary code.
+      const saved=addBarcodeToItem(item.id,scannedCode,source==='camera'?'billing-camera-link':'billing-scanner-link',null);
+      const updated=getItemDB().find(x=>String(x.id)===String(item.id));
+      if(!saved||!updated||!itemHasBarcode(updated,scannedCode)){
+        alert('Barcode was not saved to this product. No changes were made.');
+        return;
+      }
       closeBillingBarcodeLinkDialog();
-      const updated=getItemDB().find(x=>String(x.id)===String(item.id))||item;
       addDBItemToBilling(updated.id);showBillingScanAddedFeedback(updated);
       if(source==='camera'&&el('billing-camera-overlay')?.classList.contains('open'))billingCameraResume();
       else{billingBarcodePendingNotFound='';renderBillingSearch();}
