@@ -6287,6 +6287,7 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
 .db-search-row{display:flex;gap:6px;margin-bottom:8px}.billing-search-wrap{flex:1;min-width:0}.billing-camera-btn{height:42px;width:42px;flex:0 0 42px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font-size:18px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center}.billing-camera-btn:active{transform:scale(.97)}
 .db-search{flex:1;height:42px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);padding:0 11px;outline:0}
 .db-search:focus{border-color:var(--blue)}
+#item-db-overlay #db-list-panel > .db-search-row:first-child{flex-wrap:wrap;align-items:center}#item-db-overlay .db-search-wrap{position:relative;flex:1 1 150px;min-width:0}#item-db-overlay .db-search-wrap .db-search{width:100%;padding-right:40px}#item-db-overlay .db-search-clear-btn{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:21px;font-weight:900;line-height:1;cursor:pointer;touch-action:manipulation}#item-db-overlay .db-search-camera-btn{height:42px;flex:0 0 auto;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);padding:0 10px;font-size:11px;font-weight:900;white-space:nowrap;cursor:pointer}#item-db-overlay .db-search-camera-btn:active,#item-db-overlay .db-search-clear-btn:active{transform:scale(.96)}#item-db-search-camera{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}#item-db-search-camera.open{display:flex}#item-db-search-camera .db-search-camera-card{width:min(440px,100%);background:#fff;color:#111;border-radius:16px;padding:13px;box-sizing:border-box;text-align:center}#item-db-search-camera video{width:100%;max-height:60vh;object-fit:cover;border-radius:10px;background:#111}#item-db-search-camera-status{font-size:12px;font-weight:700;margin:8px 0}#item-db-search-camera button{margin:5px;padding:10px 15px;border:0;border-radius:9px;font-weight:800}
 .billing-search-wrap{position:relative;flex:1;min-width:0}.billing-search-wrap .db-search{width:100%;padding-right:46px;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease}.billing-search-wrap .db-search.barcode-scan-success{background:#dcfce7!important;border-color:#16a34a!important;color:#166534!important;box-shadow:0 0 0 2px rgba(22,163,74,.14)!important}.billing-search-wrap .db-search.barcode-scan-success::placeholder{color:#15803d!important}.billing-search-clear{position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;width:30px!important;height:30px!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--text)!important;font-size:20px!important;line-height:1!important;font-weight:900!important;cursor:pointer!important;z-index:999!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;appearance:none!important;-webkit-appearance:none!important}.billing-search-clear:focus-visible{outline:2px solid var(--blue);outline-offset:1px}.billing-search-clear:active{transform:translateY(-50%) scale(.88)!important;background:#16a34a!important;color:#fff!important;box-shadow:0 0 0 3px rgba(22,163,74,.20)!important}.billing-search-clear.is-touching{transform:translateY(-50%) scale(.88)!important;background:#16a34a!important;color:#fff!important;box-shadow:0 0 0 3px rgba(22,163,74,.20)!important}.billing-search-wrap .billing-search-clear{display:flex!important}.billing-search-wrap{overflow:visible!important}.billing-search-clear:hover{background:var(--surface2);color:var(--text)}.billing-barcode-toggle{height:42px;min-width:92px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font-weight:900;font-size:11px;padding:0 9px;cursor:pointer;white-space:nowrap}.billing-barcode-toggle.off{color:#d33b3b;border-color:rgba(211,59,59,.35)}.billing-barcode-toggle.on{color:#148a52;border-color:rgba(20,138,82,.45);background:rgba(20,138,82,.08)}.billing-barcode-status{font-size:9px;font-weight:900;margin:2px 1px 7px;color:var(--muted)}.billing-barcode-status.on{color:#148a52}.billing-barcode-not-found{border:1px solid rgba(211,59,59,.38);border-radius:12px;background:rgba(211,59,59,.06);padding:10px;margin-bottom:9px}.billing-barcode-not-found-title{font-size:12px;font-weight:900;color:#d33b3b}.billing-barcode-not-found-code{font-size:11px;font-weight:900;margin-top:4px;word-break:break-all}.billing-barcode-not-found-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}.billing-barcode-not-found-actions button{height:36px;border:0;border-radius:9px;font-size:10px;font-weight:900}.billing-barcode-add{background:var(--blue);color:#fff}.billing-barcode-keyboard{background:var(--surface2);color:var(--blue)}
 .billing-charge-treatment-btn{position:static;height:24px;min-height:24px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--blue);font-size:9px;font-weight:900;padding:0 8px;cursor:pointer;white-space:nowrap;z-index:2}.billing-charge-treatment-menu{position:fixed;z-index:2147483646;min-width:190px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px}.billing-charge-treatment-menu[hidden]{display:none}.billing-charge-treatment-menu .ct-title{font-size:10px;font-weight:900;color:var(--muted);padding:3px 5px 7px}.billing-charge-treatment-menu label{display:flex;align-items:center;gap:7px;padding:9px 7px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer}.billing-charge-treatment-menu label:hover{background:var(--surface2)}.billing-charge-treatment-menu .ct-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px;padding-top:7px;border-top:1px solid var(--border)}.billing-charge-treatment-menu button{height:30px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:10px;font-weight:900;padding:0 10px;cursor:pointer}.billing-charge-treatment-menu .ct-save{background:var(--blue);color:#fff;border-color:var(--blue)}.billing-payment-mode-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:center;margin:0 0 8px;padding:7px 8px;border:1px solid var(--border);border-radius:12px;background:var(--surface2)} .billing-payment-mode-label{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0;font-size:9px;font-weight:900;white-space:nowrap;color:var(--muted);overflow:hidden}.billing-payment-mode-label>span{flex:0 0 auto}.billing-payment-mode-label .billing-charge-treatment-btn,.billing-payment-mode-label .billing-payment-details-kbd{position:static!important;float:none!important;flex:0 0 auto;margin:0!important;white-space:nowrap} .billing-mode-group{display:flex;gap:3px;align-items:stretch;min-width:0}.billing-mode-btn{flex:1;min-width:0;min-height:36px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:10px;font-weight:850;padding:0 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .billing-mode-btn.active{border:2px solid var(--blue);background:rgba(22,119,255,.10);color:var(--text)} .billing-mode-btn:active,.billing-mode-edit-btn:active{transform:scale(.98)} .billing-mode-edit-btn{width:29px;min-width:29px;height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--blue);font-size:11px;font-weight:900;padding:0;cursor:pointer}.billing-mode-edit-btn:hover{filter:brightness(.97)} @media(max-width:560px){.billing-payment-mode-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:7px 5px}.billing-payment-mode-label{grid-column:1/-1}.billing-mode-group{width:100%;min-width:0;gap:2px}.billing-mode-btn{min-height:38px;height:38px;font-size:9px;padding:0 2px;border-radius:8px}.billing-mode-edit-btn{width:22px;min-width:22px;height:38px;font-size:9px;border-radius:7px}}}
 
@@ -6354,7 +6355,7 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
       </div>
       <div id="db-list-panel">
         <div class="db-search-row">
-          <input id="db-search" class="db-search" placeholder="Search item name or barcode…" oninput="scheduleItemDatabaseSearch()">
+          <div class="db-search-wrap"><input id="db-search" class="db-search" placeholder="Search item name or barcode…" oninput="scheduleItemDatabaseSearch()"><button id="db-search-clear" class="db-search-clear-btn" type="button" onclick="clearItemDatabaseSearch()" aria-label="Clear item search" title="Clear search">×</button></div><button class="db-search-camera-btn" type="button" onclick="startItemDatabaseSearchCamera()" aria-label="Scan item barcode" title="Scan item barcode">📷 SCAN</button>
           <label class="db-auto-barcode"><input type="checkbox" id="db-auto-barcode" onchange="setAutoBarcodeSetting(this.checked)"> Auto Generate Barcode</label>
           <button class="db-small-btn" onclick="generateMissingDBBarcodes()">Generate Missing</button>
           <button class="db-small-btn" onclick="resetItemDatabase()">Reset XLS</button>
@@ -7002,6 +7003,7 @@ document.addEventListener("pointerdown",function(e){
 },{passive:true});
 
 function closeItemDatabase(){
+  stopItemDatabaseSearchCamera();
   const overlay=document.getElementById("item-db-overlay");
   const btn=overlay?.querySelector(".db-close-button");
   // Give Android/touch users immediate visual confirmation that the × was touched.
@@ -7243,6 +7245,58 @@ function restoreItemDatabaseSafetyCopy(){
   }catch(err){alert('Safety restore failed: '+(err?.message||err));}
 }
 function moneyShort(v){return "₹ "+Math.round(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:0});}
+/* Item Database search camera: isolated from POS Billing scanner state and UI. */
+let itemDBSearchCameraStream=null,itemDBSearchCameraFrame=0,itemDBSearchCameraBusy=false,itemDBSearchCameraLast='',itemDBSearchCameraHits=0;
+function stopItemDatabaseSearchCamera(){
+  if(itemDBSearchCameraFrame)cancelAnimationFrame(itemDBSearchCameraFrame);
+  itemDBSearchCameraFrame=0;itemDBSearchCameraBusy=false;itemDBSearchCameraLast='';itemDBSearchCameraHits=0;
+  if(itemDBSearchCameraStream){itemDBSearchCameraStream.getTracks().forEach(t=>t.stop());itemDBSearchCameraStream=null;}
+  const video=document.getElementById('item-db-search-camera-video');if(video)video.srcObject=null;
+  document.getElementById('item-db-search-camera')?.classList.remove('open');
+}
+function clearItemDatabaseSearch(){
+  const input=document.getElementById('db-search');if(input){input.value='';input.classList.remove('barcode-scan-success');}
+  itemDBPage=0;clearTimeout(itemDBSearchTimer);renderItemDatabase();input?.focus();
+}
+async function startItemDatabaseSearchCamera(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(typeof unlockScanAudio==='function')unlockScanAudio();
+  let overlay=document.getElementById('item-db-search-camera');
+  if(!overlay){overlay=document.createElement('div');overlay.id='item-db-search-camera';overlay.innerHTML='<div class="db-search-camera-card"><h3>📷 SCAN ITEM BARCODE</h3><video id="item-db-search-camera-video" autoplay muted playsinline></video><div id="item-db-search-camera-status">Starting camera…</div><button type="button" onclick="stopItemDatabaseSearchCamera()">CLOSE</button></div>';document.body.appendChild(overlay);}
+  stopItemDatabaseSearchCamera();overlay.classList.add('open');
+  const video=document.getElementById('item-db-search-camera-video'),status=document.getElementById('item-db-search-camera-status');
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status.textContent='Camera access requires HTTPS or a supported installed app.';return;}
+  if(typeof window.BarcodeDetector!=='function'){status.textContent='Barcode scanning is not supported in this browser. Use Chrome on Android or enter the barcode manually.';return;}
+  try{
+    const wanted=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar'];
+    let detector;try{const supported=await BarcodeDetector.getSupportedFormats();const formats=wanted.filter(f=>supported.includes(f));detector=formats.length?new BarcodeDetector({formats}):new BarcodeDetector();}catch(_){detector=new BarcodeDetector();}
+    itemDBSearchCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=itemDBSearchCameraStream;await video.play();status.textContent='Camera active • Hold the full barcode steady.';
+    const scan=async()=>{
+      if(!itemDBSearchCameraStream)return;
+      if(itemDBSearchCameraBusy){itemDBSearchCameraFrame=requestAnimationFrame(scan);return;}
+      itemDBSearchCameraBusy=true;
+      try{
+        const hits=await detector.detect(video);const code=String(hits?.[0]?.rawValue||'').trim();
+        if(code){if(code===itemDBSearchCameraLast)itemDBSearchCameraHits++;else{itemDBSearchCameraLast=code;itemDBSearchCameraHits=1;}
+          if(itemDBSearchCameraHits>=2){
+            stopItemDatabaseSearchCamera();
+            const input=document.getElementById('db-search');if(input){input.value=code;input.classList.add('barcode-scan-success');}
+            itemDBPage=0;clearTimeout(itemDBSearchTimer);renderItemDatabase();
+            const q=code.toLowerCase(),found=getItemDB().some(x=>String(x.name||'').toLowerCase().includes(q)||String(x.code||'').toLowerCase().includes(q)||itemActiveBarcodes(x).some(b=>String(b).toLowerCase()===q));
+            if(found){if(typeof playScanSuccessSound==='function')playScanSuccessSound();try{navigator.vibrate?.(55);}catch(_){}}
+            else{if(typeof playScanErrorSound==='function')playScanErrorSound();try{navigator.vibrate?.([90,55,90]);}catch(_){}}
+            return;
+          }
+        }else{itemDBSearchCameraLast='';itemDBSearchCameraHits=0;}
+      }catch(_){}
+      itemDBSearchCameraBusy=false;if(itemDBSearchCameraStream)itemDBSearchCameraFrame=requestAnimationFrame(scan);
+    };
+    scan();
+  }catch(e){stopItemDatabaseSearchCamera();overlay.classList.add('open');status.textContent=e?.name==='NotAllowedError'?'Camera permission denied. Allow camera access in Android/Chrome settings.':'Could not start camera: '+(e?.message||'Check camera permission.');}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')stopItemDatabaseSearchCamera();});
+
 function renderItemDatabase(){
   const box=document.getElementById("db-list"); if(!box)return;
   const q=(document.getElementById("db-search")?.value||"").trim().toLowerCase();
