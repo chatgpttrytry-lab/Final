@@ -259,7 +259,7 @@ button.touch-ripple{position:relative;overflow:hidden;}
 .billing-new-item-icon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;background:var(--blue,#1976d2);color:#fff;font-size:25px;font-weight:900}
 .billing-new-item-head-text{min-width:0;flex:1}.billing-new-item-head-text>div{font-size:18px;font-weight:900;line-height:1.15}.billing-new-item-head-text span{display:block;margin-top:4px;font-size:10px;color:var(--muted,#777);font-weight:700}
 .billing-new-item-close{width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--muted,#777);font-size:18px;font-weight:900}
-.billing-new-item-body{padding:16px}
+.billing-new-item-body{padding:16px;max-height:min(66vh,560px);overflow-y:auto;overscroll-behavior:contain}
 .billing-new-item-name-card{padding:11px 12px;border:1px solid var(--border,#ddd);border-radius:13px;background:var(--blue2,#eef5ff);margin-bottom:13px}.billing-new-item-name-card span{display:block;font-size:9px;color:var(--muted,#777);font-weight:900;letter-spacing:.5px}.billing-new-item-name-card b{display:block;margin-top:4px;font-size:16px;line-height:1.25;word-break:break-word}
 .billing-new-item-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.billing-new-item-field{display:block;min-width:0}.billing-new-item-field:last-child{grid-column:1/-1}.billing-new-item-field>span{display:block;font-size:10px;color:var(--muted,#777);font-weight:900;margin:0 0 5px 2px}.billing-new-item-input-wrap{height:50px;display:flex;align-items:center;border:1.5px solid var(--border,#ddd);border-radius:12px;background:var(--surface,#fff);overflow:hidden}.billing-new-item-field.primary .billing-new-item-input-wrap{border-color:var(--blue,#1976d2)}.billing-new-item-input-wrap b{padding-left:11px;font-size:14px;color:var(--muted,#777)}.billing-new-item-input-wrap input{width:100%;height:100%;border:0;outline:0;background:transparent;color:var(--text,#111);font-size:18px;font-weight:900;text-align:right;padding:0 12px 0 5px;box-sizing:border-box}.billing-new-item-input-wrap input:focus{background:var(--blue2,#eef5ff)}
 .billing-new-item-hint{margin-top:11px;padding:9px 10px;border-radius:10px;background:var(--surface2,#f7f8fa);font-size:9px;color:var(--muted,#777);font-weight:700;line-height:1.4}
@@ -6376,6 +6376,7 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
           <input type="hidden" id="db-edit-id">
           <div class="db-field"><label>ITEM NAME</label><input id="db-name" placeholder="Item name"></div>
           <div class="db-field db-barcode-field"><label>BARCODE</label><div class="db-barcode-row"><input id="db-code" placeholder="Auto / Manual barcode" autocomplete="off"><button type="button" class="db-generate-barcode" onclick="generateDBBarcodeForForm()">Generate</button></div><small id="db-barcode-status" class="db-barcode-status"></small></div>
+          <div class="barcode-manager"><b>Multiple Barcode Management</b><div id="db-barcode-manager-list" class="barcode-manager-list"></div><div class="barcode-manager-add"><input id="db-add-barcode" placeholder="Add another barcode" autocomplete="off"><button type="button" onclick="addDBManagedBarcode()">＋ Add</button><button type="button" onclick="openItemEditBarcodeCamera('db')" aria-label="Scan barcode with camera" title="Scan barcode with camera">📷 Scan</button></div><small>Existing barcodes are preserved. Duplicate mappings require confirmation.</small><div style="margin-top:8px"><button type="button" onclick="openBarcodeShiftFromDB()">⇄ Shift Barcode to another product</button></div></div>
           <div class="db-form-grid">
             <div class="db-field"><label>MRP</label><input id="db-mrp" type="number" min="0" step="0.01"></div>
             <div class="db-field"><label>SALE PRICE / RATE</label><input id="db-rate" type="number" min="0" step="0.01"></div>
@@ -6399,6 +6400,7 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
       <input type="hidden" id="pos-item-edit-id">
       <div class="pos-item-edit-field"><label>ITEM NAME</label><input id="pos-item-edit-name" autocomplete="off"></div>
       <div class="pos-item-edit-field"><label>BARCODE</label><input id="pos-item-edit-code" autocomplete="off"></div>
+      <div class="barcode-manager"><b>Barcode Management</b><div id="pos-barcode-manager-list" class="barcode-manager-list"></div><div class="barcode-manager-add"><input id="pos-add-barcode" placeholder="Add new barcode" autocomplete="off"><button type="button" onclick="addPOSManagedBarcode()">＋ Add</button><button type="button" onclick="openItemEditBarcodeCamera('pos')" aria-label="Scan barcode with camera" title="Scan barcode with camera">📷 Scan</button></div><small>Saved directly to Item Database; old barcodes remain available.</small></div>
       <div class="pos-item-edit-grid">
         <div class="pos-item-edit-field"><label>MRP</label><input id="pos-item-edit-mrp" type="number" min="0" step="0.01"></div>
         <div class="pos-item-edit-field"><label>SALE PRICE / RATE</label><input id="pos-item-edit-rate" type="number" min="0" step="0.01"></div>
@@ -6410,6 +6412,61 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
     </div>
   </div>
 </div>
+
+<!-- POS Edit Billing Item: reduce Android autofill toolbar only inside this editor. -->
+<style id="pos-item-edit-autofill-strip-fix">
+#pos-item-edit-overlay input[type="search"]{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+}
+#pos-item-edit-overlay input::-webkit-search-cancel-button,
+#pos-item-edit-overlay input::-webkit-search-decoration,
+#pos-item-edit-overlay input::-webkit-contacts-auto-fill-button,
+#pos-item-edit-overlay input::-webkit-credentials-auto-fill-button{
+  display:none!important;
+  -webkit-appearance:none!important;
+}
+</style>
+<script id="pos-item-edit-autofill-strip-fix-js">
+(function(){
+  function suppressPOSItemEditAutofill(){
+    var root=document.getElementById('pos-item-edit-overlay');
+    if(!root)return;
+    root.querySelectorAll('input:not([type="hidden"])').forEach(function(el,i){
+      el.setAttribute('autocomplete','off');
+      el.setAttribute('autocorrect','off');
+      el.setAttribute('autocapitalize','off');
+      el.setAttribute('spellcheck','false');
+      el.setAttribute('data-form-type','other');
+      el.setAttribute('data-lpignore','true');
+      el.setAttribute('data-1p-ignore','true');
+      el.setAttribute('data-bwignore','true');
+      el.setAttribute('aria-autocomplete','none');
+      el.setAttribute('name','pos_edit_field_'+i);
+      if(el.type==='text'){
+        el.type='search';
+        el.setAttribute('inputmode','search');
+        el.setAttribute('enterkeyhint','done');
+      }else if(['pos-item-edit-mrp','pos-item-edit-rate','pos-item-edit-purchase','pos-item-edit-tax'].includes(el.id)){
+        /* Keep the decimal keypad, but use search input semantics to reduce
+           Android Chrome/Gboard autofill suggestion UI for these four fields only. */
+        el.type='search';
+        el.setAttribute('inputmode','decimal');
+        el.setAttribute('enterkeyhint','done');
+      }else if(el.type==='number'){
+        el.setAttribute('inputmode','decimal');
+      }
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',suppressPOSItemEditAutofill,{once:true});
+  else suppressPOSItemEditAutofill();
+  document.addEventListener('focusin',function(e){
+    if(e.target&&e.target.matches&&e.target.matches('#pos-item-edit-overlay input'))suppressPOSItemEditAutofill();
+  },true);
+  var root=document.getElementById('pos-item-edit-overlay');
+  if(root&&window.MutationObserver)new MutationObserver(suppressPOSItemEditAutofill).observe(root,{childList:true,subtree:true});
+})();
+</script>
 
 <!-- Separate Billing window -->
 
@@ -6432,12 +6489,15 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
         <b id="billing-new-item-barcode-value" style="display:none;font-size:12px;word-break:break-all">—</b>
       </div>
       <div class="billing-new-item-grid">
-        <label class="billing-new-item-field primary"><span>MRP</span><div class="billing-new-item-input-wrap"><b>₹</b><input id="billing-new-item-mrp" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></div></label>
-        <label class="billing-new-item-field primary"><span>SALE RATE</span><div class="billing-new-item-input-wrap"><b>₹</b><input id="billing-new-item-rate" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></div></label>
-        <label class="billing-new-item-field"><span>PURCHASE COST</span><div class="billing-new-item-input-wrap"><b>₹</b><input id="billing-new-item-purchase" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></div></label>
-        <label id="billing-new-item-product-name-field" class="billing-new-item-field" style="display:none"><span>PRODUCT NAME</span><div class="billing-new-item-input-wrap"><input id="billing-new-item-product-name" type="text" autocomplete="off" placeholder="Product name"></div></label>
+        <label class="billing-new-item-field"><span>BARCODE / ITEM CODE</span><div class="billing-new-item-input-wrap"><input id="billing-new-item-code" type="text" autocomplete="off" placeholder="Leave blank for auto barcode" style="text-align:left;padding-left:12px"></div></label>
+        <label class="billing-new-item-field primary"><span>MRP *</span><div class="billing-new-item-input-wrap"><b>₹</b><input id="billing-new-item-mrp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div></label>
+        <label class="billing-new-item-field primary"><span>SALE RATE *</span><div class="billing-new-item-input-wrap"><b>₹</b><input id="billing-new-item-rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div></label>
+        <label class="billing-new-item-field"><span>PURCHASE COST</span><div class="billing-new-item-input-wrap"><b>₹</b><input id="billing-new-item-purchase" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div></label>
+        <label class="billing-new-item-field"><span>TAX RATE %</span><div class="billing-new-item-input-wrap"><input id="billing-new-item-tax" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div></label>
+        <label class="billing-new-item-field"><span>TAX INCLUSIVE (Y / N)</span><div class="billing-new-item-input-wrap"><input id="billing-new-item-inclusive" type="text" maxlength="1" value="N" autocomplete="off" placeholder="N" style="text-align:left;padding-left:12px"></div></label>
+        <label id="billing-new-item-product-name-field" class="billing-new-item-field" style="display:none"><span>PRODUCT NAME *</span><div class="billing-new-item-input-wrap"><input id="billing-new-item-product-name" type="text" autocomplete="off" placeholder="Product name" style="text-align:left;padding-left:12px"></div></label>
       </div>
-      <div class="billing-new-item-hint">💡 You can edit the item later from Item Database.</div>
+      <div class="billing-new-item-hint">💡 All saved fields will also appear in Item Database. Barcode can be entered manually or generated automatically.</div>
     </div>
     <div class="billing-new-item-actions">
       <button type="button" class="billing-new-item-cancel" onclick="closeBillingNewItemModal()">Cancel</button>
@@ -6445,6 +6505,57 @@ window.addEventListener("load",()=>{updateRecycleCount();loadInvoiceDisplaySetti
     </div>
   </div>
 </div>
+
+<!-- Add New Item modal: suppress browser/password-manager autofill only in this window. -->
+<style id="billing-new-item-autofill-suppression">
+#billing-new-item-modal input[type="search"]{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+}
+#billing-new-item-modal input::-webkit-search-cancel-button,
+#billing-new-item-modal input::-webkit-search-decoration,
+#billing-new-item-modal input::-webkit-contacts-auto-fill-button,
+#billing-new-item-modal input::-webkit-credentials-auto-fill-button{
+  display:none!important;
+  -webkit-appearance:none!important;
+}
+</style>
+<script id="billing-new-item-autofill-suppression-js">
+(function(){
+  function suppressBillingNewItemAutofill(){
+    var root=document.getElementById('billing-new-item-modal');
+    if(!root)return;
+    root.setAttribute('autocomplete','off');
+    root.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])').forEach(function(el,i){
+      var numeric=el.type==='number'||el.getAttribute('inputmode')==='decimal';
+      /* Search-style input semantics reduce Android autofill suggestions;
+         inputmode preserves the intended text or decimal keyboard. */
+      if(el.type==='number'||el.type==='text'||!el.type)el.type='search';
+      el.setAttribute('inputmode',numeric?'decimal':'search');
+      el.setAttribute('autocomplete','off');
+      el.setAttribute('autocorrect','off');
+      el.setAttribute('autocapitalize','off');
+      el.setAttribute('spellcheck','false');
+      el.setAttribute('data-form-type','other');
+      el.setAttribute('data-lpignore','true');
+      el.setAttribute('data-1p-ignore','true');
+      el.setAttribute('data-bwignore','true');
+      el.setAttribute('aria-autocomplete','none');
+      el.setAttribute('name','billing_new_item_field_'+i);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',suppressBillingNewItemAutofill,{once:true});
+  else suppressBillingNewItemAutofill();
+  document.addEventListener('focusin',function(e){
+    if(e.target&&e.target.matches&&e.target.matches('#billing-new-item-modal input'))suppressBillingNewItemAutofill();
+  },true);
+  document.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('#billing-new-item-modal'))setTimeout(suppressBillingNewItemAutofill,50);
+  },true);
+  var root=document.getElementById('billing-new-item-modal');
+  if(root&&window.MutationObserver)new MutationObserver(suppressBillingNewItemAutofill).observe(root,{childList:true,subtree:true});
+})();
+</script>
 
 <!-- One Tap Print -> Payment Received / Change Mode popup -->
 <div id="billing-payment-popup" class="billing-payment-popup" aria-hidden="true">
@@ -6723,20 +6834,49 @@ let billingRecentlyAddedItemId = null;
 function markBillingRecentlyAddedItem(id){billingRecentlyAddedItemId=String(id);}
 let dbEditingId = null;
 
-function getItemDB(){
-  try{
-    const raw=localStorage.getItem(ITEM_DB_KEY);
-    if(raw!==null){
-      const x=JSON.parse(raw);
-      // An intentionally empty database is valid; only missing/corrupt storage is seeded.
-      if(Array.isArray(x)) return x;
-    }
-  }catch(e){}
-  const seeded=XLS_ITEM_DATA.map(x=>({...x}));
-  localStorage.setItem(ITEM_DB_KEY,JSON.stringify(seeded));
-  return seeded;
+const ITEM_BARCODE_MAP_KEY='upi-item-barcode-mapping-v1';
+const ITEM_BARCODE_SHIFT_KEY='upi-item-barcode-shift-history-v1';
+function normalizeItemBarcodeEntries(item){
+  const out=[],seen=new Set();
+  const add=(entry)=>{const raw=typeof entry==='string'?entry:entry?.code;const code=String(raw??'').trim();if(!code)return;const k=code.toUpperCase();if(seen.has(k))return;seen.add(k);const obj=typeof entry==='object'&&entry?entry:{};out.push({code,active:obj.active!==false,source:String(obj.source||'legacy'),createdAt:obj.createdAt||null,updatedAt:obj.updatedAt||null});};
+  if(Array.isArray(item?.barcodes))item.barcodes.forEach(add);
+  if(String(item?.code||'').trim()&&!seen.has(String(item.code).trim().toUpperCase()))add({code:String(item.code).trim(),active:true,source:'primary'});
+  return out;
 }
-function saveItemDB(db){localStorage.setItem(ITEM_DB_KEY,JSON.stringify(db));}
+function itemActiveBarcodes(item){return normalizeItemBarcodeEntries(item).filter(x=>x.active).map(x=>x.code)}
+function itemHasBarcode(item,code){const k=String(code||'').trim().toUpperCase();return !!k&&normalizeItemBarcodeEntries(item).some(x=>x.active&&x.code.toUpperCase()===k)}
+function buildBarcodeMapping(db){const rows=[];(db||[]).forEach(item=>normalizeItemBarcodeEntries(item).forEach(b=>rows.push({itemId:item.id,code:b.code,active:b.active,source:b.source||'legacy'})));return rows}
+function getBarcodeShiftHistory(){try{const x=JSON.parse(localStorage.getItem(ITEM_BARCODE_SHIFT_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return []}}
+function saveBarcodeShiftHistory(rows){localStorage.setItem(ITEM_BARCODE_SHIFT_KEY,JSON.stringify(Array.isArray(rows)?rows:[]))}
+function resolveBarcodeMatches(code){const k=String(code||'').trim().toUpperCase();if(!k)return [];return getItemDB().filter(item=>itemHasBarcode(item,k))}
+function barcodeDuplicateChoice(code,itemId){const matches=resolveBarcodeMatches(code).filter(x=>String(x.id)!==String(itemId));if(!matches.length)return 'none';const names=matches.map(x=>x.name+' (MRP '+moneyShort(x.mrp)+')').join('\n');const choice=prompt('This barcode is already mapped to:\n'+names+'\n\nType KEEP to keep duplicate, REPLACE to deactivate old mapping, or CANCEL to cancel.', 'KEEP');if(choice===null||String(choice).trim().toUpperCase()==='CANCEL')return 'cancel';const v=String(choice).trim().toUpperCase();if(v==='KEEP')return 'keep';if(v==='REPLACE')return 'replace';alert('Please type KEEP, REPLACE or CANCEL.');return 'cancel'}
+function addBarcodeToItem(itemId,code,source='manual',choice=null){code=String(code||'').trim();if(!code)throw new Error('Enter a barcode.');const db=getItemDB(),idx=db.findIndex(x=>String(x.id)===String(itemId));if(idx<0)throw new Error('Product not found.');if(itemHasBarcode(db[idx],code))return false;const matches=db.filter(x=>String(x.id)!==String(itemId)&&itemHasBarcode(x,code));let action=choice|| (matches.length?barcodeDuplicateChoice(code,itemId):'none');if(action==='cancel')return false;if(action==='replace'){matches.forEach(m=>{const i=db.findIndex(x=>String(x.id)===String(m.id));db[i]={...db[i],barcodes:normalizeItemBarcodeEntries(db[i]).map(b=>b.code.toUpperCase()===code.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});}
+ const item={...db[idx]},entries=normalizeItemBarcodeEntries(item),existingEntry=entries.find(b=>b.code.toUpperCase()===code.toUpperCase());if(existingEntry){existingEntry.active=true;existingEntry.source=source;existingEntry.updatedAt=new Date().toISOString();}else entries.push({code,active:true,source,createdAt:new Date().toISOString()});item.barcodes=entries;if(!String(item.code||'').trim())item.code=code;db[idx]=item;saveItemDB(db);return true;}
+function ensureBarcodeMatchDialog(){let el=document.getElementById('barcode-match-overlay');if(el)return el;el=document.createElement('div');el.id='barcode-match-overlay';el.innerHTML='<div class="barcode-match-card" role="dialog" aria-modal="true"><h3>Multiple Products Found</h3><div id="barcode-match-code" style="font-size:12px;color:var(--muted)"></div><div id="barcode-match-list"></div><button type="button" style="margin-top:12px;width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text)" onclick="closeBarcodeMatchDialog()">Cancel</button></div>';document.body.appendChild(el);return el}
+let barcodeMatchPending={code:'',onSelect:null};
+function openBarcodeMatchDialog(code,matches,onSelect){const el=ensureBarcodeMatchDialog();barcodeMatchPending={code,onSelect};document.getElementById('barcode-match-code').textContent='Scanned barcode: '+code;document.getElementById('barcode-match-list').innerHTML=matches.map(x=>'<button type="button" class="match-product" onclick="selectBarcodeMatchProduct('+Number(x.id)+')"><span><b>'+escapeHtml(x.name||'Product')+'</b><small>MRP '+escapeHtml(moneyShort(x.mrp))+' · Rate '+escapeHtml(moneyShort(x.rate))+'</small></span><strong>Select ›</strong></button>').join('');el.classList.add('open')}
+function closeBarcodeMatchDialog(){const el=document.getElementById('barcode-match-overlay');if(el)el.classList.remove('open');barcodeMatchPending={code:'',onSelect:null}}
+function selectBarcodeMatchProduct(id){const item=getItemDB().find(x=>String(x.id)===String(id));if(!item)return;const cb=barcodeMatchPending.onSelect;closeBarcodeMatchDialog();addDBItemToBilling(item.id);showBillingScanAddedFeedback(item);if(typeof cb==='function')cb(item);}
+let secondaryBarcodePendingChannel=null;
+function openBarcodeShiftFromDB(){const from=String(document.getElementById('db-edit-id')?.value||'');if(!from){alert('Save the product first.');return;}const db=getItemDB(),old=db.find(x=>String(x.id)===from);if(!old)return;const code=prompt('Enter the barcode to shift from '+old.name+':',old.code||itemActiveBarcodes(old)[0]||'');if(code===null||!String(code).trim())return;const target=prompt('Enter destination Product ID (shown in Item Database edit URL/list internal ID):');if(target===null)return;const dest=db.find(x=>String(x.id)===String(target).trim());if(!dest){alert('Destination Product ID not found.');return;}if(!confirm('Shift barcode '+code+' from '+old.name+' to '+dest.name+'? Old bills will remain unchanged.'))return;const norm=String(code).trim().toUpperCase();if(!itemHasBarcode(old,norm)){alert('Barcode is not active on the source product.');return;}const history=getBarcodeShiftHistory();const next=db.map(x=>{if(String(x.id)===from){const moved=normalizeItemBarcodeEntries(x).map(b=>b.code.toUpperCase()===norm?{...b,active:false,updatedAt:new Date().toISOString()}:b),remaining=moved.find(b=>b.active);return {...x,code:String(x.code||'').toUpperCase()===norm?(remaining?.code||''):x.code,barcodes:moved};}if(String(x.id)===String(dest.id)){const a=normalizeItemBarcodeEntries(x);if(!a.some(b=>b.code.toUpperCase()===norm))a.push({code:String(code).trim(),active:true,source:'shift',createdAt:new Date().toISOString()});else a.forEach(b=>{if(b.code.toUpperCase()===norm)b.active=true});return {...x,barcodes:a,code:x.code||String(code).trim()};}return x;});history.unshift({barcode:String(code).trim(),fromItemId:old.id,fromItemName:old.name,toItemId:dest.id,toItemName:dest.name,at:new Date().toISOString()});saveBarcodeShiftHistory(history);saveItemDB(next);alert('Barcode shifted successfully.');renderItemDatabase();renderBillingSearch();}
+function renderBarcodeManager(targetId,item){const box=document.getElementById(targetId);if(!box)return;const entries=normalizeItemBarcodeEntries(item);box.innerHTML=entries.length?entries.map((b,i)=>'<div class="barcode-manager-row"><span><b>'+escapeHtml(b.code)+'</b><br><small>'+(b.active?'Active':'Inactive')+' · '+escapeHtml(b.source||'legacy')+'</small></span><button type="button" onclick="toggleManagedBarcode('+Number(item.id)+','+i+',\''+targetId+'\')">'+(b.active?'Deactivate':'Activate')+'</button></div>').join(''):'<small>No barcode saved.</small>'}
+function toggleManagedBarcode(itemId,index,targetId){const db=getItemDB(),i=db.findIndex(x=>String(x.id)===String(itemId));if(i<0)return;const a=normalizeItemBarcodeEntries(db[i]);if(!a[index])return;const b=a[index];if(!b.active&&resolveBarcodeMatches(b.code).some(x=>String(x.id)!==String(itemId))){alert('This barcode is active on another product. Resolve duplicate mapping first.');return;}a[index]={...b,active:!b.active,updatedAt:new Date().toISOString()};db[i]={...db[i],barcodes:a};saveItemDB(db);const item=db[i];renderBarcodeManager(targetId,item);renderBillingSearch()}
+function addDBManagedBarcode(){const id=document.getElementById('db-edit-id')?.value,code=document.getElementById('db-add-barcode')?.value;if(!id){alert('Save the product first.');return;}try{if(addBarcodeToItem(id,code)){document.getElementById('db-add-barcode').value='';renderBarcodeManager('db-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
+function addPOSManagedBarcode(){const id=document.getElementById('pos-item-edit-id')?.value,code=document.getElementById('pos-add-barcode')?.value;try{if(addBarcodeToItem(id,code)){document.getElementById('pos-add-barcode').value='';renderBarcodeManager('pos-barcode-manager-list',getItemDB().find(x=>String(x.id)===String(id)));renderItemDatabase();renderBillingSearch();}}catch(e){alert(e.message)}}
+function getItemDB(){
+  try{const raw=localStorage.getItem(ITEM_DB_KEY);if(raw!==null){const x=JSON.parse(raw);if(Array.isArray(x))return x.map(item=>{const entries=normalizeItemBarcodeEntries(item);return {...item,barcodes:entries};});}}catch(e){}
+  const seeded=XLS_ITEM_DATA.map(x=>({...x,barcodes:normalizeItemBarcodeEntries(x)}));localStorage.setItem(ITEM_DB_KEY,JSON.stringify(seeded));return seeded;
+}
+const ITEM_BARCODE_MIGRATION_SAFETY_KEY='upi-item-barcode-migration-safety-v1';
+function saveItemDB(db){
+  const clean=(Array.isArray(db)?db:[]).map(item=>({...item,barcodes:normalizeItemBarcodeEntries(item)}));
+  const mapping=buildBarcodeMapping(clean),oldRaw=localStorage.getItem(ITEM_DB_KEY),oldMap=localStorage.getItem(ITEM_BARCODE_MAP_KEY);
+  // Before the first schema write, preserve the exact legacy Item Database. If this safety copy cannot be written, abort the migration/save.
+  if(oldRaw!==null&&oldMap===null&&localStorage.getItem(ITEM_BARCODE_MIGRATION_SAFETY_KEY)===null)localStorage.setItem(ITEM_BARCODE_MIGRATION_SAFETY_KEY,JSON.stringify({savedAt:new Date().toISOString(),rawItemDatabase:oldRaw}));
+  try{localStorage.setItem(ITEM_DB_KEY,JSON.stringify(clean));localStorage.setItem(ITEM_BARCODE_MAP_KEY,JSON.stringify(mapping));}
+  catch(err){try{if(oldRaw!==null)localStorage.setItem(ITEM_DB_KEY,oldRaw);if(oldMap!==null)localStorage.setItem(ITEM_BARCODE_MAP_KEY,oldMap);else localStorage.removeItem(ITEM_BARCODE_MAP_KEY);}catch(rollbackError){console.error('Barcode migration rollback failed',rollbackError);}throw err;}
+  return clean;
+}
 // Item Database performance: render a smaller page and debounce typing.
 const ITEM_DB_PAGE_SIZE=50;
 let itemDBPage=0;
@@ -6748,7 +6888,7 @@ function scheduleItemDatabaseSearch(){
 function changeItemDatabasePage(delta){
   const search=(document.getElementById("db-search")?.value||"").trim().toLowerCase();
   const db=getItemDB();
-  const count=search?db.filter(x=>String(x.name||"").toLowerCase().includes(search)||String(x.code||"").toLowerCase().includes(search)).length:db.length;
+  const count=search?db.filter(x=>String(x.name||"").toLowerCase().includes(search)||String(x.code||"").toLowerCase().includes(search)||itemActiveBarcodes(x).some(b=>b.toLowerCase().includes(search))).length:db.length;
   const pages=Math.max(1,Math.ceil(count/ITEM_DB_PAGE_SIZE));
   itemDBPage=Math.max(0,Math.min(pages-1,itemDBPage+delta));
   renderItemDatabase();
@@ -6799,7 +6939,7 @@ function generateBarcodeFromName(name,id,db=[]){
   // Auto barcode must follow the normalized item name directly.
   // Example: KH10 -> KH10 (never KHXXX10).
   const base = normalizeBarcodePart(name).toUpperCase() || ('ITEM'+String(Number(id)||Date.now()).slice(-6));
-  const used = new Set(db.map(x=>String(x.code||'').trim().toUpperCase()).filter(Boolean));
+  const used = new Set(db.flatMap(x=>normalizeItemBarcodeEntries(x).filter(b=>b.active).map(b=>b.code.toUpperCase())));
   if(!used.has(base)) return base;
   let n=2;
   let code=base+n;
@@ -6816,7 +6956,7 @@ function generateDBBarcodeForForm(){
 }
 function generateMissingDBBarcodes(){
   const db=getItemDB(); let count=0;
-  const used=new Set(db.map(x=>String(x.code||'').trim().toUpperCase()).filter(Boolean));
+  const used=new Set(db.flatMap(x=>normalizeItemBarcodeEntries(x).filter(b=>b.active).map(b=>b.code.toUpperCase())));
   const out=db.map(x=>{
     if(String(x.code||'').trim()) return x;
     const base=generateBarcodeFromName(x.name,x.id,[]);
@@ -6858,7 +6998,7 @@ function openDBForm(id=null){
   document.getElementById("db-edit-id").value=item?item.id:"";
   const heading=document.getElementById("db-form-heading"); if(heading)heading.textContent=item?"Edit Item":"Add Item";
   document.getElementById("db-name").value=item?.name||"";
-  document.getElementById("db-code").value=item?.code||"";
+  document.getElementById("db-code").value=item?(itemActiveBarcodes(item)[0]||''):"";
   const auto=document.getElementById("db-auto-barcode"); if(auto)auto.checked=getAutoBarcodeSetting();
   const bst=document.getElementById("db-barcode-status"); if(bst)bst.textContent=item?.code?'Existing barcode — will be preserved':'Barcode will be generated automatically on save';
   document.getElementById("db-mrp").value=item?.mrp??"";
@@ -6880,10 +7020,8 @@ function saveDBItem(){
   const newId=id?Number(id):Date.now();
   let enteredCode=document.getElementById("db-code").value.trim();
   const current=db.find(x=>String(x.id)===String(id));
-  if(!enteredCode && current?.code) enteredCode=current.code;
+  if(!enteredCode && current) enteredCode=itemActiveBarcodes(current)[0]||'';
   if(!enteredCode && getAutoBarcodeSetting()) enteredCode=generateBarcodeFromName(name,newId,db.filter(x=>String(x.id)!==String(newId)));
-  const duplicate=findBarcodeOwner(enteredCode,newId);
-  if(duplicate){ alert('Barcode "'+enteredCode+'" is already used by "'+duplicate.name+'". Please enter a unique barcode.'); return; }
   const item={
     id:newId,
     code:enteredCode,
@@ -6892,8 +7030,15 @@ function saveDBItem(){
     rate:Number(document.getElementById("db-rate").value)||0,
     purchase:Number(document.getElementById("db-purchase").value)||0,
     tax:Number(document.getElementById("db-tax").value)||0,
-    taxInclusive:document.getElementById("db-inclusive").value.trim()||"N"
+    taxInclusive:document.getElementById("db-inclusive").value.trim()||"N",
+    barcodes:current?normalizeItemBarcodeEntries(current):[]
   };
+  if(enteredCode&&!itemHasBarcode(item,enteredCode)){
+    const matches=db.filter(x=>String(x.id)!==String(newId)&&itemHasBarcode(x,enteredCode));
+    const choice=matches.length?barcodeDuplicateChoice(enteredCode,newId):'none';if(choice==='cancel')return;
+    if(choice==='replace')matches.forEach(m=>{const mi=db.findIndex(x=>String(x.id)===String(m.id));db[mi]={...db[mi],barcodes:normalizeItemBarcodeEntries(db[mi]).map(b=>b.code.toUpperCase()===enteredCode.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});
+    const prior=item.barcodes.find(b=>b.code.toUpperCase()===enteredCode.toUpperCase());if(prior){prior.active=true;prior.updatedAt=new Date().toISOString();}else item.barcodes.push({code:enteredCode,active:true,source:'primary',createdAt:new Date().toISOString()});
+  }
   const idx=id?db.findIndex(x=>String(x.id)===String(id)):-1;
   if(idx>=0) db[idx]=item; else db.unshift(item);
   saveItemDB(db);
@@ -6927,14 +7072,14 @@ function deleteDBItem(id){
 }
 function resetItemDatabase(){
   if(!confirm("Reset item database to the original a1111.xls data? Your item edits will be removed."))return;
-  localStorage.setItem(ITEM_DB_KEY,JSON.stringify(XLS_ITEM_DATA.map(x=>({...x}))));
+  saveItemDB(XLS_ITEM_DATA.map(x=>({...x,barcodes:normalizeItemBarcodeEntries(x)})));
   renderItemDatabase(); renderBillingSearch();
 }
 // Export/import only the Item Database. Billing, history, settings and other data are untouched.
 function backupItemDatabase(){
   try{
     const items=getItemDB();
-    const blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify({format:'SATRUGHAN-ITEM-DB',version:2,items,barcodeShiftHistory:getBarcodeShiftHistory()},null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
     a.href=url;
@@ -6947,7 +7092,7 @@ function backupItemDatabase(){
 const ITEM_DB_SAFETY_KEY = "upi-item-database-safety-before-restore-v1";
 function validateAndNormalizeItemBackup(items){
   if(!Array.isArray(items)) throw new Error('Invalid backup: item list is missing.');
-  const ids=new Set(),barcodes=new Set();
+  const ids=new Set();
   let nextId=Math.max(0,...items.map(x=>Number(x?.id)).filter(Number.isFinite))+1;
   const clean=items.map((x,i)=>{
     if(!x||typeof x!=='object'||Array.isArray(x)||!String(x.name||'').trim())
@@ -6956,18 +7101,16 @@ function validateAndNormalizeItemBackup(items){
     if(ids.has(String(id))) throw new Error('Duplicate Item ID found: '+id+'.');
     ids.add(String(id));
     const code=String(x.code??'').trim();
-    const barcodeKey=code.toUpperCase();
-    if(barcodeKey&&barcodes.has(barcodeKey)) throw new Error('Duplicate barcode found: '+code+'.');
-    if(barcodeKey)barcodes.add(barcodeKey);
+    const entries=normalizeItemBarcodeEntries({...x,code});
     const numeric=(v)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
-    return {id,code,name:String(x.name).trim(),mrp:numeric(x.mrp),rate:numeric(x.rate),
+    return {id,code,name:String(x.name).trim(),barcodes:entries,mrp:numeric(x.mrp),rate:numeric(x.rate),
       purchase:numeric(x.purchase),tax:numeric(x.tax),taxInclusive:String(x.taxInclusive||'N')};
   });
   return clean;
 }
 function saveItemDatabaseSafetyCopy(){
   const current=getItemDB();
-  const snapshot={version:1,savedAt:new Date().toISOString(),items:current};
+  const snapshot={version:2,savedAt:new Date().toISOString(),items:current,barcodeShiftHistory:getBarcodeShiftHistory()};
   // If this write fails (for example, storage is full), do not continue with restore.
   localStorage.setItem(ITEM_DB_SAFETY_KEY,JSON.stringify(snapshot));
   return current.length;
@@ -6982,7 +7125,7 @@ async function restoreItemDatabaseFromFile(event){
     const clean=validateAndNormalizeItemBackup(items);
     if(!confirm('Restore '+clean.length+' items from this backup? Current Item Database will first be saved as a safety copy. Billing, sales history and other app data will not be changed.'))return;
     const safetyCount=saveItemDatabaseSafetyCopy();
-    saveItemDB(clean);
+    saveItemDB(clean);if(Array.isArray(parsed?.barcodeShiftHistory))saveBarcodeShiftHistory(parsed.barcodeShiftHistory);
     itemDBPage=0;
     const search=document.getElementById('db-search');if(search)search.value='';
     renderItemDatabase();renderBillingSearch();
@@ -6997,7 +7140,7 @@ function restoreItemDatabaseSafetyCopy(){
     const clean=validateAndNormalizeItemBackup(snapshot.items);
     if(!confirm('Restore the previous Item Database safety copy ('+clean.length+' items)? Current items will first be saved as a new safety copy.'))return;
     saveItemDatabaseSafetyCopy();
-    saveItemDB(clean);
+    saveItemDB(clean);if(Array.isArray(snapshot.barcodeShiftHistory))saveBarcodeShiftHistory(snapshot.barcodeShiftHistory);
     itemDBPage=0;
     const search=document.getElementById('db-search');if(search)search.value='';
     renderItemDatabase();renderBillingSearch();
@@ -7009,14 +7152,14 @@ function renderItemDatabase(){
   const box=document.getElementById("db-list"); if(!box)return;
   const q=(document.getElementById("db-search")?.value||"").trim().toLowerCase();
   const db=getItemDB();
-  const list=q?db.filter(x=>String(x.name||"").toLowerCase().includes(q)||String(x.code||"").toLowerCase().includes(q)):db;
+  const list=q?db.filter(x=>String(x.name||"").toLowerCase().includes(q)||String(x.code||"").toLowerCase().includes(q)||itemActiveBarcodes(x).some(b=>b.toLowerCase().includes(q))):db;
   const totalPages=Math.max(1,Math.ceil(list.length/ITEM_DB_PAGE_SIZE));
   itemDBPage=Math.max(0,Math.min(itemDBPage,totalPages-1));
   const start=itemDBPage*ITEM_DB_PAGE_SIZE;
   const show=list.slice(start,start+ITEM_DB_PAGE_SIZE);
   if(!show.length){box.innerHTML='<div class="db-empty">No item found</div>';return;}
   box.innerHTML=show.map(x=>'<div class="db-item"><div class="db-item-main"><div class="db-item-name">'+escapeHtml(x.name)+'</div><div class="db-item-meta">'+
-    '<span class="db-item-code">Barcode: '+escapeHtml(x.code||'—')+'</span><span class="db-item-mrp">MRP '+moneyShort(x.mrp)+'</span><span class="db-item-rate">Rate '+moneyShort(x.rate)+'</span><span class="db-item-purchase">Purchase '+((x.purchase!==undefined&&x.purchase!==null&&x.purchase!=="")?moneyShort(x.purchase):'—')+'</span><span class="db-item-tax">Tax '+(x.tax!==undefined&&x.tax!==null&&x.tax!==''?escapeHtml(String(x.tax)):'0')+'%</span><span class="db-item-inclusive">Inclusive '+escapeHtml(String(x.taxInclusive||'N').toUpperCase())+'</span></div></div><div class="db-item-actions"><button onclick="editDBItem('+Number(x.id)+')">Edit</button><button class="danger" onclick="deleteDBItem('+Number(x.id)+')">Delete</button></div></div>').join("");
+    '<span class="db-item-code">Barcode: '+escapeHtml(itemActiveBarcodes(x).join(', ')||'No active barcode')+'</span><span class="db-item-mrp">MRP '+moneyShort(x.mrp)+'</span><span class="db-item-rate">Rate '+moneyShort(x.rate)+'</span><span class="db-item-purchase">Purchase '+((x.purchase!==undefined&&x.purchase!==null&&x.purchase!=="")?moneyShort(x.purchase):'—')+'</span><span class="db-item-tax">Tax '+(x.tax!==undefined&&x.tax!==null&&x.tax!==''?escapeHtml(String(x.tax)):'0')+'%</span><span class="db-item-inclusive">Inclusive '+escapeHtml(String(x.taxInclusive||'N').toUpperCase())+'</span></div></div><div class="db-item-actions"><button onclick="editDBItem('+Number(x.id)+')">Edit</button><button class="danger" onclick="deleteDBItem('+Number(x.id)+')">Delete</button></div></div>').join("");
   if(list.length>ITEM_DB_PAGE_SIZE){
     const from=start+1,to=Math.min(start+ITEM_DB_PAGE_SIZE,list.length);
     box.insertAdjacentHTML("beforeend",'<div class="db-pagination"><button type="button" '+(itemDBPage===0?'disabled':'')+' onclick="changeItemDatabasePage(-1)">‹ Previous</button><span>Showing '+from+'–'+to+' of '+list.length+' · Page '+(itemDBPage+1)+'/'+totalPages+'</span><button type="button" '+(itemDBPage>=totalPages-1?'disabled':'')+' onclick="changeItemDatabasePage(1)">Next ›</button></div>');
@@ -8062,7 +8205,8 @@ let billingKeyboardSearchQuery='';
 let billingKeyboardBound=false;
 function billingBarcodeText(v){return String(v??'').trim()}
 function billingBarcodeValue(item){return billingBarcodeText(item?.code||item?.barcode||item?.barCode||item?.sku||'')}
-function findBillingItemByExactBarcode(code){const n=billingBarcodeText(code).toLowerCase();if(!n)return null;return getItemDB().find(x=>billingBarcodeValue(x).toLowerCase()===n)||null}
+function findBillingItemsByExactBarcode(code){return resolveBarcodeMatches(code)}
+function findBillingItemByExactBarcode(code){return findBillingItemsByExactBarcode(code)[0]||null}
 function clearBillingSearchOnly(keepFocus=true){const input=document.getElementById('billing-search');billingBarcodePendingNotFound='';billingBarcodeRapid=false;if(input){input.value='';renderBillingSearch();if(keepFocus)requestAnimationFrame(()=>{try{input.focus({preventScroll:true})}catch(e){try{input.focus()}catch(_){}}})}}
 function billingSearchClearPress(el){
   if(!el)return;
@@ -8374,7 +8518,7 @@ async function scanBillingCameraFrame(){
         if(ok){
           billingCameraFeedback();
           const item=findBillingItemByExactBarcode(code);
-          billingCameraShowAdded(item);
+          if(item)billingCameraShowAdded(item);else billingCameraSetMessage('Choose the correct product in the selection window.');
           billingCameraSetMessage('✓ Added • Move barcode away → READY');
           // IMPORTANT: keep the live scanner loop running after every successful scan.
           // The previous version returned here without scheduling the next frame,
@@ -8424,11 +8568,12 @@ function showBillingScanAddedFeedback(item){
   host._barcodeSuccessTimer=setTimeout(()=>{host.classList.remove('barcode-scan-success');},900);
   el._hideTimer=setTimeout(()=>{el.style.opacity='0'},900);
 }
-function processBillingBarcodeScan(code){
+function processBillingBarcodeScan(code,options={}){
   const raw=billingBarcodeText(code);if(!raw)return false;
   const input=document.getElementById('billing-search');if(input)input.value=raw;
-  const item=findBillingItemByExactBarcode(raw);
-  if(item){billingBarcodePendingNotFound='';addDBItemToBilling(item.id);showBillingScanAddedFeedback(item);return true;}
+  const matches=findBillingItemsByExactBarcode(raw);
+  if(matches.length===1){billingBarcodePendingNotFound='';addDBItemToBilling(matches[0].id);showBillingScanAddedFeedback(matches[0]);return true;}
+  if(matches.length>1){billingBarcodePendingNotFound='';openBarcodeMatchDialog(raw,matches,options.onSelect||null);return true;}
   billingBarcodePendingNotFound=raw;renderBillingBarcodeNotFound(raw);return false;
 }
 function billingBarcodeKeydown(e){
@@ -8480,7 +8625,7 @@ function billingBarcodeKeydown(e){
   }
 }
 function initBillingBarcodeScanner(){if(billingBarcodeBound)return;billingBarcodeBound=true;document.addEventListener('keydown',billingBarcodeKeydown,true);billingBarcodeMode=false;try{localStorage.removeItem('upi-billing-barcode-mode')}catch(e){}updateBillingBarcodeToggle()}
-function addNewItemFromBillingBarcode(){const code=billingBarcodeText(billingBarcodePendingNotFound||document.getElementById('billing-search')?.value);if(!code)return;const m=document.getElementById('billing-new-item-modal'),n=document.getElementById('billing-new-item-name-preview'),bl=document.getElementById('billing-new-item-barcode-preview'),bv=document.getElementById('billing-new-item-barcode-value'),mrp=document.getElementById('billing-new-item-mrp'),rate=document.getElementById('billing-new-item-rate'),purchase=document.getElementById('billing-new-item-purchase');if(!m||!n||!mrp||!rate||!purchase)return;const existing=findBillingItemByExactBarcode(code);if(existing){addDBItemToBilling(existing.id);return}m.dataset.itemName='';m.dataset.itemBarcode=code;m.dataset.barcodeOnly='1';n.textContent='New product (barcode)';if(bl)bl.style.display='block';if(bv){bv.style.display='block';bv.textContent=code}const nf=document.getElementById('billing-new-item-product-name-field'),pn=document.getElementById('billing-new-item-product-name');if(nf)nf.style.display='block';if(pn)pn.value='';mrp.value='';rate.value='';purchase.value='';m.classList.add('open');m.setAttribute('aria-hidden','false');requestAnimationFrame(()=>{try{pn?.focus({preventScroll:true})}catch(e){pn?.focus()}})}
+function addNewItemFromBillingBarcode(){const code=billingBarcodeText(billingBarcodePendingNotFound||document.getElementById('billing-search')?.value);if(!code)return;const m=document.getElementById('billing-new-item-modal'),n=document.getElementById('billing-new-item-name-preview'),bl=document.getElementById('billing-new-item-barcode-preview'),bv=document.getElementById('billing-new-item-barcode-value'),mrp=document.getElementById('billing-new-item-mrp'),rate=document.getElementById('billing-new-item-rate'),purchase=document.getElementById('billing-new-item-purchase');if(!m||!n||!mrp||!rate||!purchase)return;const existing=findBillingItemByExactBarcode(code);if(existing){addDBItemToBilling(existing.id);return}m.dataset.itemName='';m.dataset.itemBarcode=code;m.dataset.barcodeOnly='1';n.textContent='New product (barcode)';if(bl)bl.style.display='block';if(bv){bv.style.display='block';bv.textContent=code}const nf=document.getElementById('billing-new-item-product-name-field'),pn=document.getElementById('billing-new-item-product-name');if(nf)nf.style.display='block';if(pn)pn.value='';mrp.value='';rate.value='';purchase.value='';const codeEl=document.getElementById('billing-new-item-code'),taxEl=document.getElementById('billing-new-item-tax'),incEl=document.getElementById('billing-new-item-inclusive');if(codeEl)codeEl.value=code;if(taxEl)taxEl.value='0';if(incEl)incEl.value='N';m.classList.add('open');m.setAttribute('aria-hidden','false');requestAnimationFrame(()=>{try{pn?.focus({preventScroll:true})}catch(e){pn?.focus()}})}
 
 function renderBillingSearch(){
   const box=document.getElementById("billing-search-results"); if(!box)return;
@@ -8547,6 +8692,7 @@ function addNewItemFromBillingSearch(){
   if(nameField)nameField.style.display='none';
   if(productName)productName.value='';
   mrp.value=''; rate.value=''; purchase.value='';
+  const codeEl=document.getElementById('billing-new-item-code'),taxEl=document.getElementById('billing-new-item-tax'),incEl=document.getElementById('billing-new-item-inclusive');if(codeEl)codeEl.value='';if(taxEl)taxEl.value='0';if(incEl)incEl.value='N';
   modal.classList.add('open');
   modal.setAttribute('aria-hidden','false');
   requestAnimationFrame(()=>{try{mrp.focus();}catch(e){}});
@@ -8571,33 +8717,34 @@ function saveBillingNewItemModal(){
   const mrpRaw=document.getElementById('billing-new-item-mrp')?.value||'0';
   const rateRaw=document.getElementById('billing-new-item-rate')?.value||'0';
   const purchaseRaw=document.getElementById('billing-new-item-purchase')?.value||'0';
-  if(!name){if(scannedBarcode){alert('Please enter Product Name.');document.getElementById('billing-new-item-product-name')?.focus()}return;}
-  const mrp=Math.max(0,Number(mrpRaw)||0);
-  const rate=Math.max(0,Number(rateRaw)||0);
-  const purchase=Math.max(0,Number(purchaseRaw)||0);
+  const taxRaw=document.getElementById('billing-new-item-tax')?.value||'0';
+  const inclusiveRaw=String(document.getElementById('billing-new-item-inclusive')?.value||'N').trim().toUpperCase();
+  let enteredCode=String(document.getElementById('billing-new-item-code')?.value||'').trim()||scannedBarcode;
+  if(!name){alert('Please enter Product Name.');document.getElementById(scannedBarcode?'billing-new-item-product-name':'billing-new-item-mrp')?.focus();return;}
+  const mrp=Math.max(0,Number(mrpRaw)||0),rate=Math.max(0,Number(rateRaw)||0),purchase=Math.max(0,Number(purchaseRaw)||0),tax=Math.max(0,Number(taxRaw)||0);
   if(mrp<=0){alert('Please enter MRP.');document.getElementById('billing-new-item-mrp')?.focus();return;}
   if(rate<=0){alert('Please enter Sale Rate.');document.getElementById('billing-new-item-rate')?.focus();return;}
-
+  if(!['Y','N'].includes(inclusiveRaw)){alert('Tax Inclusive must be Y or N.');document.getElementById('billing-new-item-inclusive')?.focus();return;}
   const db=getItemDB();
-  const existing=db.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase() || (scannedBarcode && billingBarcodeValue(x).toLowerCase()===scannedBarcode.toLowerCase()));
+  const existing=db.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
   if(existing){closeBillingNewItemModal();addDBItemToBilling(existing.id);return;}
   const newId=Date.now();
-  const itemCode=scannedBarcode || (getAutoBarcodeSetting()?generateBarcodeFromName(name,newId,getItemDB()):'');
-  const item={id:newId,code:itemCode,name,mrp,rate,purchase,tax:0,taxInclusive:'N'};
-  db.unshift(item);
-  saveItemDB(db);
-  const newBillingItem={id:item.id,code:item.code,name:invoiceStudioNormalizeItemName(item.name,item),mrp:item.mrp,rate:item.rate,purchase:item.purchase,qty:1,tax:0,discountSelected:false,discountPercent:billingDiscountPercent};
-  if(getBillingAddPosition()==='top')billingCart.unshift(newBillingItem);
-  else billingCart.push(newBillingItem);
-  markBillingRecentlyAddedItem(newBillingItem.id);
-  saveBillingCart();
-  renderBillingCart();
-  closeBillingNewItemModal();
-  if(input){
-    input.value='';
-    renderBillingSearch();
-    requestAnimationFrame(()=>{try{input.focus({preventScroll:true});}catch(e){input.focus();}try{input.setSelectionRange(0,0);}catch(e){}});
+  if(!enteredCode&&getAutoBarcodeSetting())enteredCode=generateBarcodeFromName(name,newId,db);
+  const item={id:newId,code:enteredCode,name,mrp,rate,purchase,tax,taxInclusive:inclusiveRaw,barcodes:[]};
+  if(enteredCode){
+    const matches=resolveBarcodeMatches(enteredCode).filter(x=>String(x.id)!==String(newId));
+    const choice=matches.length?barcodeDuplicateChoice(enteredCode,newId):'none';
+    if(choice==='cancel')return;
+    if(choice==='replace')matches.forEach(m=>{const mi=db.findIndex(x=>String(x.id)===String(m.id));if(mi>=0)db[mi]={...db[mi],barcodes:normalizeItemBarcodeEntries(db[mi]).map(b=>b.code.toUpperCase()===enteredCode.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});
+    item.barcodes.push({code:enteredCode,active:true,source:scannedBarcode?'scanner':'manual',createdAt:new Date().toISOString()});
   }
+  db.unshift(item);
+  try{saveItemDB(db);}catch(err){console.error('Could not save new billing item',err);alert('Item could not be saved. Your existing Item Database was not intentionally changed. Please check browser storage space and try again.');return;}
+  const newBillingItem={id:item.id,code:item.code,name:invoiceStudioNormalizeItemName(item.name,item),mrp:item.mrp,rate:item.rate,purchase:item.purchase,qty:1,tax:item.tax,discountSelected:false,discountPercent:billingDiscountPercent};
+  if(getBillingAddPosition()==='top')billingCart.unshift(newBillingItem);else billingCart.push(newBillingItem);
+  markBillingRecentlyAddedItem(newBillingItem.id);saveBillingCart();renderBillingCart();closeBillingNewItemModal();
+  if(input){input.value='';renderBillingSearch();requestAnimationFrame(()=>{try{input.focus({preventScroll:true});}catch(e){input.focus();}try{input.setSelectionRange(0,0);}catch(e){}});}
+  renderItemDatabase?.();
 }
 
 function getBillingAddPosition(){
@@ -8645,8 +8792,9 @@ function addDBItemToBilling(id){
 function openPOSItemEdit(itemId){
   const item=getItemDB().find(x=>String(x.id)===String(itemId));
   if(!item){alert('This product is not available in Item Database.');return;}
-  const values={id:item.id,name:item.name||'',code:item.code||'',mrp:item.mrp??0,rate:item.rate??0,purchase:item.purchase??0,tax:item.tax??0,inclusive:item.taxInclusive||'N'};
+  const values={id:item.id,name:item.name||'',code:itemActiveBarcodes(item)[0]||'',mrp:item.mrp??0,rate:item.rate??0,purchase:item.purchase??0,tax:item.tax??0,inclusive:item.taxInclusive||'N'};
   Object.entries(values).forEach(([key,value])=>{const el=document.getElementById('pos-item-edit-'+key);if(el)el.value=String(value);});
+  renderBarcodeManager('pos-barcode-manager-list',item);
   const overlay=document.getElementById('pos-item-edit-overlay');
   if(overlay){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');}
 }
@@ -8662,14 +8810,13 @@ function savePOSItemEdit(){
   const index=db.findIndex(x=>String(x.id)===String(id));
   if(index<0){alert('This product is no longer available in Item Database.');closePOSItemEdit();return;}
   const code=document.getElementById('pos-item-edit-code')?.value.trim()||'';
-  const duplicate=findBarcodeOwner(code,id);
-  if(duplicate){alert('Barcode "'+code+'" is already used by "'+duplicate.name+'". Please enter a unique barcode.');return;}
   const item={...db[index],id:db[index].id,code,name,
     mrp:Number(document.getElementById('pos-item-edit-mrp')?.value)||0,
     rate:Number(document.getElementById('pos-item-edit-rate')?.value)||0,
     purchase:Number(document.getElementById('pos-item-edit-purchase')?.value)||0,
     tax:Number(document.getElementById('pos-item-edit-tax')?.value)||0,
-    taxInclusive:document.getElementById('pos-item-edit-inclusive')?.value.trim()||'N'};
+    taxInclusive:document.getElementById('pos-item-edit-inclusive')?.value.trim()||'N',barcodes:normalizeItemBarcodeEntries(db[index])};
+  if(code&&!itemHasBarcode(item,code)){const matches=db.filter(x=>String(x.id)!==String(id)&&itemHasBarcode(x,code));const choice=matches.length?barcodeDuplicateChoice(code,id):'none';if(choice==='cancel')return;if(choice==='replace')matches.forEach(m=>{const mi=db.findIndex(x=>String(x.id)===String(m.id));db[mi]={...db[mi],barcodes:normalizeItemBarcodeEntries(db[mi]).map(b=>b.code.toUpperCase()===code.toUpperCase()?{...b,active:false,updatedAt:new Date().toISOString()}:b)};});const prior=item.barcodes.find(b=>b.code.toUpperCase()===code.toUpperCase());if(prior){prior.active=true;prior.updatedAt=new Date().toISOString();}else item.barcodes.push({code,active:true,source:'primary',createdAt:new Date().toISOString()});}
   db[index]=item;saveItemDB(db);
   billingCart.forEach(cartItem=>{
     if(String(cartItem.id)!==String(item.id))return;
@@ -9965,6 +10112,12 @@ async function printPOSInvoice58mm(saveHistory=true){
   .billing-cart-row>span{font-size:11px}
   .billing-cart-row .cart-del{width:28px;height:30px;font-size:17px}
 }
+
+/* Shared multi-barcode management additions; scoped to the two item editors and selection dialog. */
+.barcode-manager{border:1px solid var(--border);border-radius:12px;padding:10px;margin:10px 0;background:var(--surface2)}
+.barcode-manager-list{display:grid;gap:6px;margin:8px 0}.barcode-manager-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}.barcode-manager-row small{color:var(--muted)}
+.barcode-manager-add{display:flex;gap:6px}.barcode-manager-add input{min-width:0;flex:1}.barcode-manager-add button,.barcode-manager-row button{border:1px solid var(--border);border-radius:8px;padding:7px 10px;background:var(--surface);color:var(--text);font-weight:800}
+#barcode-match-overlay{position:fixed;inset:0;z-index:100500;display:none;align-items:center;justify-content:center;padding:16px;background:#0009}#barcode-match-overlay.open{display:flex}.barcode-match-card{width:min(460px,100%);max-height:85vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 18px 60px #0005}.barcode-match-card h3{margin:0 0 6px}.barcode-match-card .match-product{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px;margin-top:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text)}.barcode-match-card .match-product b{display:block}.barcode-match-card .match-product small{color:var(--muted)}
 </style>
 <script>
 // Keep the billing header concise and make the final column explicit as AMOUNT.
@@ -10811,7 +10964,7 @@ try{
 <div id="bs-saved-design-manager" class="bs-saved-design-manager">
   <div class="bs-saved-design-head"><div><b>🎨 Saved Label Designs</b><div class="bs-note">Save the single label from Live Physical Label Preview and reuse it for any product.</div></div><button class="bs-btn" type="button" onclick="bsRefreshSavedDesigns()">↻ Refresh</button></div>
   <div id="bs-saved-design-list" class="bs-saved-design-list"></div>
-</div><div class="bs-fields"><div class="bs-print-db-search" style="position:relative;flex:1 1 100%;min-width:100%"><input id="bs-print-search" type="search" autocomplete="off" placeholder="🔍 Search item from database…" oninput="bsPrintSearchItems()" style="width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:14px"><div id="bs-print-search-results" style="display:none;max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-top:4px"></div></div><select id="bs-select-product" onchange="bsRender()" style="display:none!important"><option value="">Select product</option></select><select id="bs-barcode-type" onchange="bsRender()" aria-label="Barcode type"><option value="CODE128">Code 128</option><option value="EAN13">EAN-13</option><option value="CODE39">Code 39</option></select><select id="bs-up" style="display:none!important" aria-hidden="true" tabindex="-1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><input id="bs-copies" type="number" min="1" max="500" value="1" placeholder="Copies"></div><button class="bs-btn bs-primary" onclick="bsPhysicalUsbPrint()">🔌 Print Labels — TVS USB / TSPL</button><div id="bs-print-preview"></div><div class="bs-note">Direct TVS LP46 NEO USB / TSPL only. Browser/PDF printing is removed from Barcode Studio.</div></section>
+</div><div class="bs-fields"><div class="bs-print-db-search" style="position:relative;flex:1 1 100%;min-width:100%"><input id="bs-print-search" type="search" autocomplete="off" placeholder="🔍 Search item from database…" oninput="bsPrintSearchItems()" style="width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:14px"><div id="bs-print-search-results" style="display:none;max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-top:4px"></div></div><select id="bs-select-product" onchange="bsUpdateBarcodeChoice();bsRender()" style="display:none!important"><option value="">Select product</option></select><label style="display:flex;align-items:center;gap:6px;flex:1 1 100%;font-size:12px;font-weight:800">PRINT BARCODE <select id="bs-barcode-choice" onchange="bsRender()" style="flex:1;min-width:0;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"><option value="">Product primary barcode</option></select></label><select id="bs-barcode-type" onchange="bsRender()" aria-label="Barcode type"><option value="CODE128">Code 128</option><option value="EAN13">EAN-13</option><option value="CODE39">Code 39</option></select><select id="bs-up" style="display:none!important" aria-hidden="true" tabindex="-1"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><input id="bs-copies" type="number" min="1" max="500" value="1" placeholder="Copies"></div><button class="bs-btn bs-primary" onclick="bsPhysicalUsbPrint()">🔌 Print Labels — TVS USB / TSPL</button><div id="bs-print-preview"></div><div class="bs-note">Direct TVS LP46 NEO USB / TSPL only. Browser/PDF printing is removed from Barcode Studio.</div></section>
 <section class="bs-panel" id="bs-history"><h3>Barcode Print History</h3><div id="bs-history-list"></div><button class="bs-btn" onclick="bsClearHistory()">Clear Barcode History</button></section>
 <section class="bs-panel" id="bs-settings"><h3>⚙️ Advanced Printer Control</h3>
 <div id="bs-usb-card" style="border:1px solid var(--border);border-radius:12px;padding:12px;margin:8px 0;background:var(--surface2)">
@@ -10961,6 +11114,8 @@ try{
 (()=>{const $=id=>document.getElementById(id), P='sat_barcode_products_v1',D='sat_barcode_design_v1',H='sat_barcode_history_v1',S='sat_barcode_printer_v1';let selected=null, bsUsbDevice=null;
 window.openBarcodeStudio=()=>{$('barcodeStudio').classList.add('open');bsRefresh();const designBtn=[...document.querySelectorAll('#barcodeStudio .bs-tabs button')].find(b=>b.textContent.includes('Design'));if(designBtn)bsTab('design',designBtn);bsCheckUSB();window.bsPhysicalInit?.()};window.closeBarcodeStudio=()=> $('barcodeStudio').classList.remove('open');window.bsTab=(name,btn)=>{document.querySelectorAll('#barcodeStudio .bs-panel').forEach(x=>x.classList.remove('active'));document.querySelectorAll('#barcodeStudio .bs-tabs button').forEach(x=>x.classList.remove('active'));const panel=$('bs-'+name);if(!panel)return;panel.classList.add('active');if(btn)btn.classList.add('active');try{if(name==='settings'){loadSavedPrinterSettings();window.bsPhysicalRender?.();}window.bsRender?.();}catch(e){console.warn('Barcode Studio tab render:',e)}};
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}},save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+window.bsUpdateBarcodeChoice=()=>{const sel=$('bs-select-product'),choice=$('bs-barcode-choice');if(!sel||!choice)return;const p=read(P).find(x=>String(x.id)===String(sel.value));const codes=Array.isArray(p?.codes)?p.codes.filter(Boolean):[p?.code].filter(Boolean);const current=choice.value;choice.innerHTML=codes.map((c,i)=>'<option value="'+esc(c)+'">'+esc(c)+(i===0?' (Primary)':'')+'</option>').join('')||'<option value="">No barcode</option>';if(codes.includes(current))choice.value=current;else choice.value=codes[0]||'';};
+window.bsSelectedBarcodeForProduct=p=>{const choice=$('bs-barcode-choice'),sel=$('bs-select-product');if(!p||!choice||!sel)return p?.code||'';const selected=read(P).find(x=>String(x.id)===String(sel.value));if(selected&&String(selected.id)===String(p.id)){if(Array.isArray(selected.codes))return choice.value||'';if(choice.value)return choice.value;}return p.code||''};
 window.bsSaveProduct=()=>{let name=$('bs-name').value.trim(),code=$('bs-code').value.trim()||('SKU'+Date.now());if(!name){alert('Enter product name');return}let a=read(P);a.push({id:Date.now(),name,code,price:Number($('bs-price').value)||0,mrp:Number($('bs-mrp').value)||0});save(P,a);$('bs-name').value=$('bs-code').value=$('bs-price').value=$('bs-mrp').value='';bsRefresh()};
 window.bsEditProduct=id=>{let a=read(P),p=a.find(x=>x.id===id);if(!p)return;let name=prompt('Product name',p.name);if(name===null)return;let code=prompt('Barcode / SKU',p.code);if(code===null)return;let price=prompt('Selling price',p.price);if(price===null)return;let mrp=prompt('MRP',p.mrp);if(mrp===null)return;Object.assign(p,{name:name.trim(),code:code.trim(),price:Number(price)||0,mrp:Number(mrp)||0});save(P,a);bsRefresh()};window.bsDeleteProduct=id=>{save(P,read(P).filter(x=>x.id!==id));bsRefresh()};window.bsSelect=id=>{
   const sel=$('bs-select-product');
@@ -11073,7 +11228,7 @@ window.bsChoosePrintProduct=function(id){
 };
 function bsRefresh(){
   const selectedProductId = String((document.getElementById('bs-select-product')||{}).value||'');
-let a=read(P);try{const pos=JSON.parse(localStorage.getItem('upi-item-database-v1')||'[]');if(Array.isArray(pos)){pos.forEach(x=>{let id='pos-'+x.id;if(!a.some(p=>String(p.id)===String(id)||String(p.code)===String(x.code||''))){a.push({id,name:x.name||'',code:x.code||('SKU'+x.id),price:Number(x.rate??x.price)||0,mrp:Number(x.mrp)||0,posId:x.id})}})}}catch(e){}window.bsPrintDatabase=a.slice();let q=($('bs-search')?.value||'').toLowerCase();a=a.filter(p=>(String(p.name)+' '+String(p.code)).toLowerCase().includes(q));$('bs-product-list').innerHTML=a.map(p=>`<div style="padding:8px;border-bottom:1px solid var(--border)"><b>${esc(p.name)}</b> · ${esc(p.code)} · ₹${p.price}<button class="bs-btn" onclick="bsSelect(${p.id})">Select</button><button class="bs-btn" onclick="bsEditProduct(${p.id})">Edit</button><button class="bs-btn" onclick="bsDeleteProduct(${p.id})">Delete</button></div>`).join('')||'<p>No products yet.</p>';$('bs-select-product').innerHTML='<option value="">Select product</option>'+a.map(p=>`<option value="${p.id}">${esc(p.name)} — ${esc(p.code)}</option>`).join('');$('bs-history-list').innerHTML=read(H).map(x=>`<p>${esc(x.name)} · ${esc(x.code)} · ${x.copies} copies · ${esc(x.date)}</p>`).join('')||'<p>No print history.</p>';let d=JSON.parse(localStorage.getItem(D)||'null');if(d){$('bs-size').value=d.size||'38x25';$('bs-font').value=d.font||10;if($('bs-price-font'))$('bs-price-font').value=d.priceFont||8;if($('bs-mrp-font'))$('bs-mrp-font').value=d.mrpFont||8;$('bs-showname').checked=d.name!==false;$('bs-showprice').checked=d.price!==false;$('bs-showcode').checked=d.code!==false;if($('bs-showmrp'))$('bs-showmrp').checked=d.mrp===true;if($('bs-showcustom'))$('bs-showcustom').checked=d.custom===true;if($('bs-customtext'))$('bs-customtext').value=d.customText||''}let st=JSON.parse(localStorage.getItem(S)||'null');if(st){$('bs-printer').value=st.printer||'TVS LP46 NEO USB';$('bs-orient').value=st.orient||'Portrait';$('bs-setting-up').value=String(st.up||1);$('bs-up').value=String(st.up||1);$('bs-xoff').value=st.xoff||0;$('bs-yoff').value=st.yoff||0;$('bs-setting-size').value=['38x25','50x25','25x15'].includes(st.size)?st.size:'custom';if(st.size&&!['38x25','50x25','25x15'].includes(st.size)){let z=st.size.split('x');$('bs-custom-w').value=z[0]||38;$('bs-custom-h').value=z[1]||25;$('bs-size').value=st.size;}$('bs-sensor').value=st.sensor||'Gap / Die-cut labels';$('bs-darkness').value=st.darkness??8;$('bs-dark-val').textContent=$('bs-darkness').value;$('bs-speed').value=st.speed||'2';$('bs-profile').value=st.profile||'default'}bsRender()
+let a=read(P);try{const pos=JSON.parse(localStorage.getItem('upi-item-database-v1')||'[]');if(Array.isArray(pos)){pos.forEach(x=>{let id='pos-'+x.id;const codes=Array.isArray(x.barcodes)?x.barcodes.filter(b=>b&&b.active!==false).map(b=>String(b.code||'')).filter(Boolean):[];if(!codes.length&&x.code&&!Array.isArray(x.barcodes))codes.push(String(x.code));let found=a.find(p=>String(p.posId??'')===String(x.id));if(found){found.posId=x.id;found.name=x.name||found.name;found.price=Number(x.rate??x.price)||0;found.mrp=Number(x.mrp)||0;found.codes=codes;if(codes.length&&!codes.includes(String(found.code||'')))found.code=codes[0];}else if(!a.some(p=>String(p.id)===String(id))){a.push({id,name:x.name||'',code:codes[0]||x.code||('SKU'+x.id),codes,price:Number(x.rate??x.price)||0,mrp:Number(x.mrp)||0,posId:x.id})}})}}catch(e){}window.bsPrintDatabase=a.slice();let q=($('bs-search')?.value||'').toLowerCase();a=a.filter(p=>(String(p.name)+' '+String(p.code)).toLowerCase().includes(q));$('bs-product-list').innerHTML=a.map(p=>`<div style="padding:8px;border-bottom:1px solid var(--border)"><b>${esc(p.name)}</b> · ${esc(p.code)} · ₹${p.price}<button class="bs-btn" onclick="bsSelect(${p.id})">Select</button><button class="bs-btn" onclick="bsEditProduct(${p.id})">Edit</button><button class="bs-btn" onclick="bsDeleteProduct(${p.id})">Delete</button></div>`).join('')||'<p>No products yet.</p>';$('bs-select-product').innerHTML='<option value="">Select product</option>'+a.map(p=>`<option value="${p.id}">${esc(p.name)} — ${esc(p.code)}</option>`).join('');window.bsUpdateBarcodeChoice?.();$('bs-history-list').innerHTML=read(H).map(x=>`<p>${esc(x.name)} · ${esc(x.code)} · ${x.copies} copies · ${esc(x.date)}</p>`).join('')||'<p>No print history.</p>';let d=JSON.parse(localStorage.getItem(D)||'null');if(d){$('bs-size').value=d.size||'38x25';$('bs-font').value=d.font||10;if($('bs-price-font'))$('bs-price-font').value=d.priceFont||8;if($('bs-mrp-font'))$('bs-mrp-font').value=d.mrpFont||8;$('bs-showname').checked=d.name!==false;$('bs-showprice').checked=d.price!==false;$('bs-showcode').checked=d.code!==false;if($('bs-showmrp'))$('bs-showmrp').checked=d.mrp===true;if($('bs-showcustom'))$('bs-showcustom').checked=d.custom===true;if($('bs-customtext'))$('bs-customtext').value=d.customText||''}let st=JSON.parse(localStorage.getItem(S)||'null');if(st){$('bs-printer').value=st.printer||'TVS LP46 NEO USB';$('bs-orient').value=st.orient||'Portrait';$('bs-setting-up').value=String(st.up||1);$('bs-up').value=String(st.up||1);$('bs-xoff').value=st.xoff||0;$('bs-yoff').value=st.yoff||0;$('bs-setting-size').value=['38x25','50x25','25x15'].includes(st.size)?st.size:'custom';if(st.size&&!['38x25','50x25','25x15'].includes(st.size)){let z=st.size.split('x');$('bs-custom-w').value=z[0]||38;$('bs-custom-h').value=z[1]||25;$('bs-size').value=st.size;}$('bs-sensor').value=st.sensor||'Gap / Die-cut labels';$('bs-darkness').value=st.darkness??8;$('bs-dark-val').textContent=$('bs-darkness').value;$('bs-speed').value=st.speed||'2';$('bs-profile').value=st.profile||'default'}bsRender()
   const productSelect=document.getElementById('bs-select-product');
   if(productSelect && selectedProductId){
     const hasOption=Array.from(productSelect.options).some(o=>String(o.value)===selectedProductId);
@@ -11784,7 +11939,7 @@ window.bsLegacyPhysicalPrint=()=>{const dims=$('bs-size').value.split('x');docum
     try{ local=readK(P); }catch(e){ local=[]; }
     if(!Array.isArray(local)) local=[];
     const hit=local.find(x=>String(x.id)===id);
-    if(hit)return hit;
+    if(hit)return {...hit,code:window.bsSelectedBarcodeForProduct?.(hit)||hit.code};
     try{
       const pos=JSON.parse(localStorage.getItem('upi-item-database-v1')||'[]');
       if(Array.isArray(pos)){
@@ -12303,7 +12458,7 @@ window.bsLegacyPhysicalPrint=()=>{const dims=$('bs-size').value.split('x');docum
   }
   function currentProductForPreview(){
     const sel=$('bs-select-product');
-    if(sel?.value){const a=read('sat_barcode_products_v1',[]);const p=a.find(x=>String(x.id)===String(sel.value));if(p)return p;
+    if(sel?.value){const a=read('sat_barcode_products_v1',[]);const p=a.find(x=>String(x.id)===String(sel.value));if(p)return {...p,code:window.bsSelectedBarcodeForProduct?.(p)||p.code};
       try{const pos=read('upi-item-database-v1',[]);const q=pos.find(x=>String('pos-'+x.id)===String(sel.value)||String(x.id)===String(sel.value));if(q)return {id:'pos-'+q.id,name:q.name||'',code:q.code||('SKU'+q.id),price:Number(q.rate??q.price)||0,mrp:Number(q.mrp)||0,cost:Number(q.purchase??q.purchaseRate??q.cost)||0};}catch(_){}
     }
     const a=read('sat_barcode_products_v1',[]);return a[0]||null;
@@ -16801,6 +16956,44 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
 }
 </style>
 
+<!-- Item Database: suppress autofill suggestions only in Multiple Barcode Management. -->
+<script id="db-multiple-barcode-autofill-suppression">
+(function(){
+  function suppressDBMultipleBarcodeAutofill(){
+    var root=document.querySelector('#item-db-overlay .barcode-manager');
+    if(!root)return;
+    root.querySelectorAll('input').forEach(function(el,i){
+      el.setAttribute('autocomplete','off');
+      el.setAttribute('autocorrect','off');
+      el.setAttribute('autocapitalize','off');
+      el.setAttribute('spellcheck','false');
+      el.setAttribute('data-form-type','other');
+      el.setAttribute('data-lpignore','true');
+      el.setAttribute('data-1p-ignore','true');
+      el.setAttribute('data-bwignore','true');
+      el.setAttribute('aria-autocomplete','none');
+      el.setAttribute('name','db_multi_barcode_'+i);
+      if(el.type==='text'){
+        el.type='search';
+        el.setAttribute('inputmode','search');
+        el.setAttribute('enterkeyhint','done');
+      }
+    });
+    var form=document.querySelector('#item-db-overlay .db-form');
+    if(form)form.setAttribute('autocomplete','off');
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',suppressDBMultipleBarcodeAutofill,{once:true});
+  else suppressDBMultipleBarcodeAutofill();
+  document.addEventListener('focusin',function(e){
+    if(e.target&&e.target.matches&&e.target.matches('#item-db-overlay .barcode-manager input'))suppressDBMultipleBarcodeAutofill();
+  },true);
+  document.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('#item-db-overlay .barcode-manager'))setTimeout(suppressDBMultipleBarcodeAutofill,0);
+  },true);
+  var root=document.querySelector('#item-db-overlay .barcode-manager');
+  if(root&&window.MutationObserver)new MutationObserver(suppressDBMultipleBarcodeAutofill).observe(root,{childList:true,subtree:true});
+})();
+</script>
 </body>
 
 <style id="bs-sticker-content-fit-final">
@@ -17737,7 +17930,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
    if(role==='main')sendCurrentBill(true);
    else if(role==='customer'){if(secondaryMode)applySecondaryMode();else window.saCDShowModePicker();if(lastCustomerData&&secondaryMode!=='scanner')renderCustomer(lastCustomerData);}
   };
-  channel.onmessage=e=>{try{const data=JSON.parse(e.data);if(!data)return;if(data.type==='invoice'&&role==='customer'){lastCustomerData=data;if(secondaryMode==='display'||secondaryMode==='both')renderCustomer(data);}else if(data.type==='barcode'&&role==='main'){let ok=false,reason='',product=null;try{if(!$('billing-overlay')?.classList.contains('open'))reason='Open POS Billing on the main tablet first.';else if(typeof processBillingBarcodeScan!=='function')reason='POS barcode handler is unavailable.';else{const found=typeof findBillingItemByExactBarcode==='function'?findBillingItemByExactBarcode(data.code):null;ok=!!processBillingBarcodeScan(data.code);if(ok&&found){const row=Array.isArray(billingCart)?billingCart.find(x=>Number(x.id)===Number(found.id)):null;const qty=Math.max(1,Number(row?.qty)||1),rate=typeof effectiveBillingRate==='function'?Number(effectiveBillingRate(row||found))||Number(found.rate)||0:Number(found.rate)||0;product={name:String(found.name||'Item'),code:String(found.code||found.barcode||data.code||''),mrp:Number(found.mrp)||0,rate,qty,amount:rate*qty};}if(!ok&&!reason)reason='Barcode not found in the item database.';}}catch(err){reason=err.message||'Barcode could not be processed.';}try{channel?.send(JSON.stringify({type:'barcode-result',ok,code:String(data.code||''),message:ok?'Item added to POS Billing.':reason,product}));}catch(err){}}else if(data.type==='barcode-result'&&role==='customer'){showSecondaryBarcodeResult(data); }}catch(err){}};
+  channel.onmessage=e=>{try{const data=JSON.parse(e.data);if(!data)return;if(data.type==='invoice'&&role==='customer'){lastCustomerData=data;if(secondaryMode==='display'||secondaryMode==='both')renderCustomer(data);}else if(data.type==='barcode'&&role==='main'){let ok=false,reason='',product=null;try{if(!$('billing-overlay')?.classList.contains('open'))reason='Open POS Billing on the main tablet first.';else if(typeof processBillingBarcodeScan!=='function')reason='POS barcode handler is unavailable.';else{const matches=typeof findBillingItemsByExactBarcode==='function'?findBillingItemsByExactBarcode(data.code):[];if(matches.length>1){secondaryBarcodePendingChannel=channel;processBillingBarcodeScan(data.code,{onSelect:item=>{const row=Array.isArray(billingCart)?billingCart.find(x=>Number(x.id)===Number(item.id)):null;const qty=Math.max(1,Number(row?.qty)||1),rate=typeof effectiveBillingRate==='function'?Number(effectiveBillingRate(row||item))||Number(item.rate)||0:Number(item.rate)||0;secondaryBarcodePendingChannel=null;try{channel?.send(JSON.stringify({type:'barcode-result',ok:true,code:String(data.code||''),message:'Product selected and added.',product:{name:item.name,code:item.code||data.code,mrp:Number(item.mrp)||0,rate,qty,amount:rate*qty}}));}catch(_){}}});ok=false;reason='Multiple products found. Select the correct product on the main POS.';}else{ok=!!processBillingBarcodeScan(data.code);const found=matches[0];if(ok&&found){const row=Array.isArray(billingCart)?billingCart.find(x=>Number(x.id)===Number(found.id)):null;const qty=Math.max(1,Number(row?.qty)||1),rate=typeof effectiveBillingRate==='function'?Number(effectiveBillingRate(row||found))||Number(found.rate)||0:Number(found.rate)||0;product={name:String(found.name||'Item'),code:String(found.code||found.barcode||data.code||''),mrp:Number(found.mrp)||0,rate,qty,amount:rate*qty};}if(!ok&&!reason)reason='Barcode not found in the item database.';}}}catch(err){reason=err.message||'Barcode could not be processed.';}try{channel?.send(JSON.stringify({type:'barcode-result',ok,selectionRequired:!!secondaryBarcodePendingChannel&&!ok,code:String(data.code||''),message:ok?'Item added to POS Billing.':reason,product}));}catch(err){}}else if(data.type==='barcode-result'&&role==='customer'){showSecondaryBarcodeResult(data); }}catch(err){}};
   channel.onclose=()=>{
    status('🟠 Customer display data link interrupted • Checking local connection recovery…');
    if(role==='customer'&&lastCustomerData){const el=$('sa-customer-link-state');if(el)el.textContent='Connection interrupted • Waiting for recovery…';}
@@ -18872,3 +19065,79 @@ body.dark #my-finance-overlay .mf-icon-action.mf-icon-delete{background:#4a2028!
   }
 }
 </style>
+
+
+<!-- Add-on: camera barcode capture for the two existing item-edit barcode managers only. -->
+<style id="item-edit-barcode-camera-style">
+#item-edit-barcode-camera{position:fixed;inset:0;z-index:100900;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.78)}
+#item-edit-barcode-camera.open{display:flex}
+#item-edit-barcode-camera .ie-bc-card{width:min(440px,100%);max-height:92dvh;overflow:auto;background:var(--surface,#17212b);color:var(--text,#f5f7fa);border:1px solid var(--border,#34404c);border-radius:16px;padding:12px;box-shadow:0 18px 55px #0008}
+#item-edit-barcode-camera .ie-bc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;margin-bottom:10px}
+#item-edit-barcode-camera video{display:block;width:100%;max-height:55dvh;aspect-ratio:4/3;object-fit:cover;background:#050505;border-radius:10px}
+#item-edit-barcode-camera .ie-bc-status{font-size:12px;padding:9px 2px;min-height:34px}
+#item-edit-barcode-camera button{border:1px solid var(--border,#52606d);border-radius:9px;padding:9px 12px;background:var(--surface2,#26323e);color:var(--text,#fff);font-weight:800}
+#item-edit-barcode-camera .ie-bc-actions{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<div id="item-edit-barcode-camera" aria-hidden="true">
+  <div class="ie-bc-card" role="dialog" aria-modal="true" aria-labelledby="ie-bc-title">
+    <div class="ie-bc-head"><span id="ie-bc-title">📷 Scan Product Barcode</span><button type="button" onclick="closeItemEditBarcodeCamera()" aria-label="Close camera">✕</button></div>
+    <video id="ie-bc-video" autoplay muted playsinline></video>
+    <div id="ie-bc-status" class="ie-bc-status" aria-live="polite">Starting camera…</div>
+    <div class="ie-bc-actions"><button type="button" id="ie-bc-torch" onclick="toggleItemEditBarcodeTorch()">🔦 Flashlight OFF</button><button type="button" onclick="closeItemEditBarcodeCamera()">Cancel</button></div>
+  </div>
+</div>
+<script id="item-edit-barcode-camera-script">
+(function(){
+  'use strict';
+  let stream=null, detector=null, frame=0, busy=false, torchOn=false, target='';
+  const $=id=>document.getElementById(id);
+  function status(message){const el=$('ie-bc-status');if(el)el.textContent=message;}
+  function stopTracks(){if(frame)cancelAnimationFrame(frame);frame=0;busy=false;if(stream){stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});stream=null;}const video=$('ie-bc-video');if(video){try{video.pause()}catch(_){}video.srcObject=null;}torchOn=false;const torch=$('ie-bc-torch');if(torch)torch.textContent='🔦 Flashlight OFF';}
+  window.closeItemEditBarcodeCamera=function(){stopTracks();const overlay=$('item-edit-barcode-camera');if(overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}};
+  function renderTarget(){
+    const id=target==='db'?$('db-edit-id')?.value:$('pos-item-edit-id')?.value;
+    const item=(typeof getItemDB==='function'?getItemDB():[]).find(x=>String(x.id)===String(id));
+    if(!item)return;
+    if(target==='db'){
+      if(typeof renderBarcodeManager==='function')renderBarcodeManager('db-barcode-manager-list',item);
+      if(typeof renderItemDatabase==='function')renderItemDatabase();
+    }else if(typeof renderBarcodeManager==='function')renderBarcodeManager('pos-barcode-manager-list',item);
+    if(typeof renderBillingSearch==='function')renderBillingSearch();
+  }
+  function saveScannedCode(code){
+    const id=target==='db'?$('db-edit-id')?.value:$('pos-item-edit-id')?.value;
+    if(!id){status('Save the product first, then scan its barcode.');return false;}
+    try{
+      const added=addBarcodeToItem(id,code,'camera');
+      if(added){renderTarget();status('✓ Barcode '+code+' saved to this product.');if(navigator.vibrate)navigator.vibrate(90);setTimeout(()=>window.closeItemEditBarcodeCamera(),650);return true;}
+      const item=getItemDB().find(x=>String(x.id)===String(id));
+      if(item&&itemHasBarcode(item,code)){status('This barcode is already saved on this product.');return false;}
+      status('Barcode was not added. Check duplicate mapping confirmation.');return false;
+    }catch(e){status(e?.message||'Could not save barcode.');return false;}
+  }
+  async function scanFrame(){
+    if(!stream||busy)return;
+    const video=$('ie-bc-video');
+    if(!video||video.readyState<2){frame=requestAnimationFrame(scanFrame);return;}
+    busy=true;
+    try{const hits=await detector.detect(video);if(hits&&hits.length){const code=String(hits[0].rawValue||'').trim();if(code){if(saveScannedCode(code))return;}}
+    }catch(_){}
+    busy=false;if(stream)frame=requestAnimationFrame(scanFrame);
+  }
+  window.openItemEditBarcodeCamera=async function(which){
+    target=which==='db'?'db':'pos';
+    const overlay=$('item-edit-barcode-camera'),video=$('ie-bc-video');if(!overlay||!video)return;
+    window.closeItemEditBarcodeCamera();overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');status('Requesting rear camera permission…');
+    if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status('Camera access requires HTTPS, localhost or an installed supported app.');return;}
+    if(typeof window.BarcodeDetector!=='function'){status('Barcode scanning is not supported by this browser. Use Chrome on Android with BarcodeDetector support, or enter the barcode manually.');return;}
+    try{
+      try{detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar']});}catch(_){detector=new BarcodeDetector();}
+      try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});}
+      catch(e){if(e?.name==='OverconstrainedError')stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});else throw e;}
+      video.srcObject=stream;await video.play();status('Camera active • Point at the product barcode.');scanFrame();
+    }catch(e){stopTracks();if(e?.name==='NotAllowedError')status('Camera permission denied. Allow camera access in Android/Chrome settings.');else if(e?.name==='NotFoundError')status('No camera found on this device.');else status('Could not start camera: '+(e?.message||'Please check camera permission.'));}
+  };
+  window.toggleItemEditBarcodeTorch=async function(){const track=stream?.getVideoTracks?.()[0];if(!track){status('Camera is not active.');return;}try{const caps=track.getCapabilities?.()||{};if(!caps.torch){status('Flashlight is not supported by this camera.');return;}torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('ie-bc-torch').textContent=torchOn?'🔦 Flashlight ON':'🔦 Flashlight OFF';}catch(_){torchOn=false;status('Could not change flashlight setting.');}};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('item-edit-barcode-camera')?.classList.contains('open'))window.closeItemEditBarcodeCamera();});
+})();
+</script>
