@@ -8822,7 +8822,7 @@ function billingBarcodeKeydown(e){
   }
 }
 function initBillingBarcodeScanner(){if(billingBarcodeBound)return;billingBarcodeBound=true;document.addEventListener('keydown',billingBarcodeKeydown,true);billingBarcodeMode=false;try{localStorage.removeItem('upi-billing-barcode-mode')}catch(e){}updateBillingBarcodeToggle()}
-function addNewItemFromBillingBarcode(){const code=billingBarcodeText(billingBarcodePendingNotFound||document.getElementById('billing-search')?.value);if(!code)return;const m=document.getElementById('billing-new-item-modal'),n=document.getElementById('billing-new-item-name-preview'),bl=document.getElementById('billing-new-item-barcode-preview'),bv=document.getElementById('billing-new-item-barcode-value'),mrp=document.getElementById('billing-new-item-mrp'),rate=document.getElementById('billing-new-item-rate'),purchase=document.getElementById('billing-new-item-purchase');if(!m||!n||!mrp||!rate||!purchase)return;const existing=findBillingItemByExactBarcode(code);if(existing){addDBItemToBilling(existing.id);return}m.dataset.itemName='';m.dataset.itemBarcode=code;m.dataset.barcodeOnly='1';n.textContent='New product (barcode)';if(bl)bl.style.display='block';if(bv){bv.style.display='block';bv.textContent=code}const nf=document.getElementById('billing-new-item-product-name-field'),pn=document.getElementById('billing-new-item-product-name');if(nf)nf.style.display='block';if(pn)pn.value='';mrp.value='';rate.value='';purchase.value='';const codeEl=document.getElementById('billing-new-item-code'),taxEl=document.getElementById('billing-new-item-tax'),incEl=document.getElementById('billing-new-item-inclusive');if(codeEl)codeEl.value=code;if(taxEl)taxEl.value='0';if(incEl)incEl.value='N';m.classList.add('open');m.setAttribute('aria-hidden','false');requestAnimationFrame(()=>{try{pn?.focus({preventScroll:true})}catch(e){pn?.focus()}})}
+function addNewItemFromBillingBarcode(suggestedProductName=''){const code=billingBarcodeText(billingBarcodePendingNotFound||document.getElementById('billing-search')?.value);if(!code)return;const m=document.getElementById('billing-new-item-modal'),n=document.getElementById('billing-new-item-name-preview'),bl=document.getElementById('billing-new-item-barcode-preview'),bv=document.getElementById('billing-new-item-barcode-value'),mrp=document.getElementById('billing-new-item-mrp'),rate=document.getElementById('billing-new-item-rate'),purchase=document.getElementById('billing-new-item-purchase');if(!m||!n||!mrp||!rate||!purchase)return;const existing=findBillingItemByExactBarcode(code);if(existing){addDBItemToBilling(existing.id);return}m.dataset.itemName='';m.dataset.itemBarcode=code;m.dataset.barcodeOnly='1';n.textContent='New product (barcode)';if(bl)bl.style.display='block';if(bv){bv.style.display='block';bv.textContent=code}const nf=document.getElementById('billing-new-item-product-name-field'),pn=document.getElementById('billing-new-item-product-name');if(nf)nf.style.display='block';if(pn)pn.value=String(suggestedProductName||'').trim();mrp.value='';rate.value='';purchase.value='';const codeEl=document.getElementById('billing-new-item-code'),taxEl=document.getElementById('billing-new-item-tax'),incEl=document.getElementById('billing-new-item-inclusive');if(codeEl)codeEl.value=code;if(taxEl)taxEl.value='0';if(incEl)incEl.value='N';m.classList.add('open');m.setAttribute('aria-hidden','false');requestAnimationFrame(()=>{try{pn?.focus({preventScroll:true})}catch(e){pn?.focus()}})}
 
 function renderBillingSearch(){
   const box=document.getElementById("billing-search-results"); if(!box)return;
@@ -17269,10 +17269,11 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
   window.addNewItemFromBarcodeLinkNoMatch=function(){
     const code=scannedCode;
     if(!code)return;
+    const suggestedProductName=String(el('bbl-search')?.value||'').trim();
     // Reuse the existing billing new-item form; do not create a second form or database path.
     billingBarcodePendingNotFound=code;
     closeBillingBarcodeLinkDialog();
-    addNewItemFromBillingBarcode();
+    addNewItemFromBillingBarcode(suggestedProductName);
   };
   window.selectBillingBarcodeLinkItem=function(id){
     selectedItemId=String(id);
