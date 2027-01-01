@@ -17255,7 +17255,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
       const codes=normalizeItemBarcodeEntries(item).map(b=>b.code.toLowerCase()).join(' ');
       return !q||name.includes(q)||codes.includes(q);
     }).slice(0,150);
-    if(!items.length){host.innerHTML='<div style="padding:12px;color:var(--muted)">No matching existing items found.</div>';return;}
+    if(!items.length){host.innerHTML='<div style="padding:12px;color:var(--muted);text-align:center">No matching existing items found.</div><button type="button" class="bbl-item" style="width:100%;justify-content:center;background:#2478df;color:#fff;border-color:#2478df;font-weight:900" onclick="addNewItemFromBarcodeLinkNoMatch()">➕ Add New Item with Scanned Barcode</button>';return;}
     host.innerHTML=items.map(item=>{
       const id=String(item.id),name=escapeHtml(item.name||'Unnamed item');
       const detail='MRP '+moneyShort(item.mrp)+' · Rate '+moneyShort(item.rate);
@@ -17265,6 +17265,14 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
     host.querySelectorAll('.bbl-item[data-item-id]').forEach(button=>{
       button.addEventListener('click',()=>window.selectBillingBarcodeLinkItem(decodeURIComponent(button.dataset.itemId||'')));
     });
+  };
+  window.addNewItemFromBarcodeLinkNoMatch=function(){
+    const code=scannedCode;
+    if(!code)return;
+    // Reuse the existing billing new-item form; do not create a second form or database path.
+    billingBarcodePendingNotFound=code;
+    closeBillingBarcodeLinkDialog();
+    addNewItemFromBillingBarcode();
   };
   window.selectBillingBarcodeLinkItem=function(id){
     selectedItemId=String(id);
@@ -18190,7 +18198,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- let pc=null,channel=null,scanStream=null,scanTimer=0,scanCallback=null,scanFacing='environment',lastSent='',lastCustomerData=null,role='',secondaryRecoveryTimer=0,secondaryMode='',barcodeStream=null,barcodeTimer=0,lastBarcode='',lastBarcodeAt=0,barcodeDetector=null,barcodeTorchOn=false,barcodeRecent=[],barcodeScanTotal=0,barcodeQtyTotal=0,barcodeResultTimer=0,barcodeAudioContext=null,secondaryLiveItemsSnapshot=null,secondaryOrientationLocked=true;
+ let pc=null,channel=null,scanStream=null,scanTimer=0,scanCallback=null,scanFacing='environment',lastSent='',lastCustomerData=null,role='',secondaryRecoveryTimer=0,secondaryMode='',barcodeStream=null,barcodeTimer=0,lastBarcode='',lastBarcodeAt=0,barcodeDetector=null,barcodeTorchOn=false,barcodeRecent=[],barcodeScanTotal=0,barcodeQtyTotal=0,barcodeResultTimer=0,barcodeAudioContext=null,secondaryLiveItemsSnapshot=null,secondaryOrientationLocked=true,barcodeScanGeneration=0,barcodeScanStarting=false;
  const status=t=>{const e=$('sa-cd-status');if(e)e.textContent=t};
  window.updateDeviceSettingsStatus=function(){
   const el=$('sa-default-printer-status');if(!el)return;
@@ -18332,18 +18340,102 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
  window.saCDToggleSecondaryRotation=async function(){if(role!=='customer')return;if(secondaryOrientationLocked){secondaryOrientationLocked=false;unlockSecondaryOrientation();}else{secondaryOrientationLocked=true;const ok=await lockSecondaryPortrait();if(!ok){const b=$('sa-secondary-rotation-btn');if(b)b.title='Browser/device did not allow orientation lock. Try installed app/fullscreen mode.';}}};
  window.saCDStartBarcodeScan=async function(){
   if(role!=='customer'||!channel||channel.readyState!=='open'){const el=$('sa-barcode-scan-status');if(el)el.textContent='Connect to the main POS tablet first.';return;}
-  window.saCDStopBarcodeScan();barcodeScanTotal=0;barcodeQtyTotal=0;renderSecondaryBarcodeRecent();if(secondaryOrientationLocked)lockSecondaryPortrait();else renderSecondaryRotationButton(false);const video=$('sa-barcode-video'),overlay=$('sa-barcode-scan-overlay');overlay?.classList.add('open');overlay?.setAttribute('aria-hidden','false');
-  if(!navigator.mediaDevices?.getUserMedia){$('sa-barcode-scan-status').textContent='Camera unavailable. Open this POS page over HTTPS and allow camera access.';return;}
-  if(typeof BarcodeDetector!=='function'){$('sa-barcode-scan-status').textContent='Barcode scanning is not supported in this browser. Use Chrome on Android with camera support.';return;}
+  // Invalidate every older start/detection task before opening a new camera session.
+  window.saCDStopBarcodeScan();
+  const generation=barcodeScanGeneration;
+  barcodeScanStarting=true;
+  barcodeScanTotal=0;barcodeQtyTotal=0;renderSecondaryBarcodeRecent();
+  if(secondaryOrientationLocked)lockSecondaryPortrait();else renderSecondaryRotationButton(false);
+  const video=$('sa-barcode-video'),overlay=$('sa-barcode-scan-overlay'),statusEl=$('sa-barcode-scan-status');
+  overlay?.classList.add('open');overlay?.setAttribute('aria-hidden','false');
+  if(!navigator.mediaDevices?.getUserMedia){barcodeScanStarting=false;if(statusEl)statusEl.textContent='Camera unavailable. Open this POS page over HTTPS and allow camera access.';return;}
+  if(typeof BarcodeDetector!=='function'){barcodeScanStarting=false;if(statusEl)statusEl.textContent='Barcode scanning is not supported in this browser. Use Chrome on Android with camera support.';return;}
+  const isCurrent=()=>generation===barcodeScanGeneration;
+  const stopTracks=stream=>{try{stream?.getTracks?.().forEach(track=>track.stop());}catch(e){}};
   try{
    const wanted=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar'];
-   let formats=wanted;if(typeof BarcodeDetector.getSupportedFormats==='function'){const supported=await BarcodeDetector.getSupportedFormats();formats=wanted.filter(f=>supported.includes(f));}
+   let formats=wanted;
+   if(typeof BarcodeDetector.getSupportedFormats==='function'){
+    const supported=await BarcodeDetector.getSupportedFormats();
+    if(!isCurrent())return;
+    formats=wanted.filter(f=>supported.includes(f));
+   }
    if(!formats.length)throw new Error('This browser does not support common retail barcode formats.');
-   barcodeDetector=new BarcodeDetector({formats});barcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=barcodeStream;await video.play();$('sa-barcode-scan-status').textContent='Camera active • Point at a product barcode.';
-   const scan=async()=>{if(!barcodeStream)return;try{const hits=await barcodeDetector.detect(video),now=Date.now();if(hits&&hits.length){const code=String(hits[0].rawValue||'').trim();if(code){if(code!==lastBarcode||now-lastBarcodeAt>1200){lastBarcode=code;lastBarcodeAt=now;if(channel&&channel.readyState==='open'){channel.send(JSON.stringify({type:'barcode',code,scanId:now}));$('sa-barcode-scan-status').textContent='Sending '+code+' to main POS…';}else $('sa-barcode-scan-status').textContent='Connection lost. Reconnect to the main POS tablet.';}else lastBarcodeAt=now;}}else if(lastBarcode&&now-lastBarcodeAt>700){lastBarcode='';lastBarcodeAt=0;}}catch(err){}if(barcodeStream)barcodeTimer=setTimeout(scan,80);};scan();
-  }catch(err){$('sa-barcode-scan-status').textContent='Could not start camera: '+(err.message||err);window.saCDStopBarcodeScan(false);}
+   const createDetector=()=>new BarcodeDetector({formats});
+   let detector=createDetector(),stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+   if(!isCurrent()){stopTracks(stream);return;}
+   barcodeDetector=detector;barcodeStream=stream;video.srcObject=stream;await video.play();
+   if(!isCurrent()){stopTracks(stream);return;}
+   barcodeScanStarting=false;
+   if(statusEl)statusEl.textContent='Camera active • Point at a product barcode.';
+   let recoveryCount=0;
+   const scan=async()=>{
+    if(!isCurrent()||barcodeStream!==stream)return;
+    let hits=null;
+    try{
+     // A watchdog prevents a stalled native detect() promise from permanently ending the loop.
+     let watchdog;
+     try{
+      hits=await Promise.race([
+       detector.detect(video),
+       new Promise((_,reject)=>{watchdog=setTimeout(()=>reject(new Error('Barcode detection timed out')),2500);})
+      ]);
+     }finally{if(watchdog)clearTimeout(watchdog);}
+     if(!isCurrent()||barcodeStream!==stream)return;
+     recoveryCount=0;
+     const now=Date.now();
+     if(hits&&hits.length){
+      const code=String(hits[0].rawValue||'').trim();
+      if(code){
+       if(code!==lastBarcode||now-lastBarcodeAt>1200){
+        lastBarcode=code;lastBarcodeAt=now;
+        if(channel&&channel.readyState==='open'){
+         channel.send(JSON.stringify({type:'barcode',code,scanId:now}));
+         if(statusEl)statusEl.textContent='Sending '+code+' to main POS…';
+        }else if(statusEl)statusEl.textContent='Connection lost. Reconnect to the main POS tablet.';
+       }else lastBarcodeAt=now;
+      }
+     }else if(lastBarcode&&now-lastBarcodeAt>700){lastBarcode='';lastBarcodeAt=0;}
+    }catch(err){
+     if(!isCurrent()||barcodeStream!==stream)return;
+     recoveryCount++;
+     if(statusEl)statusEl.textContent='Scanner recovering… ('+recoveryCount+'/2)';
+     if(recoveryCount>2){if(statusEl)statusEl.textContent='Barcode detection stalled. Tap Stop Scanner, then Scan to restart.';return;}
+     // Replace the detector and camera stream after a timeout/error; invalidate the old native task.
+     stopTracks(stream);
+     try{
+      detector=createDetector();
+      const replacement=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+      if(!isCurrent()){stopTracks(replacement);return;}
+      stream=replacement;barcodeStream=replacement;barcodeDetector=detector;video.srcObject=replacement;await video.play();
+      if(!isCurrent()||barcodeStream!==replacement){stopTracks(replacement);return;}
+      if(statusEl)statusEl.textContent='Camera recovered • Point at the next barcode.';
+     }catch(restartError){
+      if(isCurrent()&&statusEl)statusEl.textContent='Camera recovery failed: '+(restartError.message||restartError)+'. Tap Stop Scanner, then Scan.';
+      return;
+     }
+    }
+    if(isCurrent()&&barcodeStream===stream)barcodeTimer=setTimeout(scan,100);
+   };
+   scan();
+  }catch(err){
+   if(isCurrent()){
+    barcodeScanStarting=false;
+    if(statusEl)statusEl.textContent='Could not start camera: '+(err.message||err);
+    window.saCDStopBarcodeScan(false);
+   }
+  }
  };
- window.saCDStopBarcodeScan=function(closeOverlay=true){if(barcodeTimer)clearTimeout(barcodeTimer);barcodeTimer=0;if(barcodeStream){barcodeStream.getTracks().forEach(t=>t.stop());barcodeStream=null;}barcodeDetector=null;barcodeTorchOn=false;const torch=$('sa-barcode-torch-btn');if(torch)torch.textContent='🔦 Flashlight OFF';const v=$('sa-barcode-video');if(v)v.srcObject=null;if(closeOverlay){$('sa-barcode-scan-overlay')?.classList.remove('open');$('sa-barcode-scan-overlay')?.setAttribute('aria-hidden','true');}};
+ window.saCDStopBarcodeScan=function(closeOverlay=true){
+  // Increment first so pending permission/play/detect promises become stale immediately.
+  barcodeScanGeneration++;barcodeScanStarting=false;
+  if(barcodeTimer)clearTimeout(barcodeTimer);barcodeTimer=0;
+  if(barcodeStream){try{barcodeStream.getTracks().forEach(t=>t.stop());}catch(e){}barcodeStream=null;}
+  barcodeDetector=null;barcodeTorchOn=false;lastBarcode='';lastBarcodeAt=0;
+  const torch=$('sa-barcode-torch-btn');if(torch)torch.textContent='🔦 Flashlight OFF';
+  const v=$('sa-barcode-video');if(v)v.srcObject=null;
+  if(closeOverlay){$('sa-barcode-scan-overlay')?.classList.remove('open');$('sa-barcode-scan-overlay')?.setAttribute('aria-hidden','true');}
+ };
  function currentInvoice(){
   let amount=0,mode='calculator',upi='',qr=null,shop='SATRUGHAN ANNAPURNA POS';
   const billingOpen=!!$('billing-overlay')?.classList.contains('open');
