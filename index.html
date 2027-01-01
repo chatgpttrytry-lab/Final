@@ -18061,8 +18061,20 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
 #sa-device-mode-overlay.open,#sa-barcode-scan-overlay.open{display:flex}
 #sa-device-mode-card{width:min(460px,100%);padding:18px;border:1px solid rgba(255,255,255,.18);border-radius:18px;background:#182744;box-shadow:0 18px 60px rgba(0,0,0,.35)}
 .sa-device-mode-choice{display:block;width:100%;min-height:58px;margin-top:10px;padding:12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:#243a60;color:#fff;font-size:14px;font-weight:900;text-align:left}
-#sa-barcode-video{display:block;width:100%;max-height:65dvh;object-fit:cover;background:#000;border-radius:12px;margin:12px 0}
-#sa-barcode-scan-card{width:min(480px,100%);padding:14px;border-radius:16px;background:#182744;color:#fff}
+#sa-barcode-video{display:block;width:100%;height:clamp(150px,25dvh,230px);max-height:28dvh;object-fit:cover;background:#000;border-radius:12px;margin:8px 0}
+#sa-barcode-scan-card{width:min(480px,100%);max-height:calc(100dvh - 20px);padding:12px;border-radius:16px;background:#182744;color:#fff;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.sa-secondary-live-panel{flex:0 0 auto;padding:8px;border:1px solid rgba(148,163,184,.3);border-radius:12px;background:#203653;text-align:left;margin:2px 0 7px}
+.sa-secondary-live-heading{font-size:10px;font-weight:950;letter-spacing:.7px;color:#bfdbfe;margin-bottom:4px}
+.sa-secondary-live-items{max-height:19dvh;min-height:42px;overflow-y:auto;overscroll-behavior:contain;padding-right:3px}
+.sa-secondary-live-items>small{font-size:10px;color:#cbd5e1}
+.sa-secondary-live-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.09);font-size:11px;border-radius:6px}
+.sa-secondary-live-row.item-new{background:rgba(34,197,94,.22);outline:1px solid rgba(74,222,128,.55)}.sa-secondary-live-row.qty-up{background:rgba(249,115,22,.22);outline:1px solid rgba(251,146,60,.55)}
+.sa-secondary-live-row>span{min-width:0;overflow-wrap:anywhere;font-weight:800}.sa-secondary-live-row b{text-align:right;white-space:nowrap;font-size:11px}
+.sa-secondary-live-row small{display:block;margin-top:2px;color:#cbd5e1;font-size:9px;font-weight:600}
+.sa-secondary-live-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:7px;margin-top:5px;border-top:1px solid rgba(255,255,255,.15)}
+.sa-secondary-live-footer>div:first-child{min-width:0}.sa-secondary-live-footer>div:first-child>small{display:block;color:#bfdbfe;font-size:9px;font-weight:900}.sa-secondary-live-footer strong{display:block;font-size:clamp(20px,6vw,29px);line-height:1.15}.sa-secondary-live-footer #sa-secondary-live-shop{font-size:9px;color:#cbd5e1;overflow-wrap:anywhere}
+#sa-secondary-live-qr{width:112px;height:112px;flex:0 0 112px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px;background:#fff;color:#111}#sa-secondary-live-qr canvas,#sa-secondary-live-qr img{width:112px!important;height:112px!important;object-fit:contain}#sa-secondary-live-qr small{padding:5px;text-align:center;font-size:9px}
+#sa-barcode-last-result{flex:0 0 auto;min-height:55px;padding:8px}.sa-barcode-recent-wrap{flex:0 1 auto;min-height:0;max-height:12dvh;overflow-y:auto;overscroll-behavior:contain;margin:5px 0}.sa-barcode-recent-row{padding:4px 0}.sa-barcode-scan-card .sa-cd-actions{flex:0 0 auto;margin-top:6px}
 .sa-barcode-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;font-size:11px;font-weight:800;color:#dbe7ff}.sa-barcode-result{min-height:76px;padding:11px;border:1px solid rgba(148,163,184,.35);border-radius:12px;background:#223858;text-align:left}.sa-barcode-result.success{border-color:#22c55e;background:rgba(22,163,74,.16)}.sa-barcode-result.error{border-color:#ef4444;background:rgba(220,38,38,.14)}.sa-barcode-result b{display:block;font-size:13px}.sa-barcode-result small{display:block;margin-top:4px;color:#dbe7ff;font-size:11px;line-height:1.45}.sa-barcode-result .sa-scan-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:11px;font-weight:800}.sa-barcode-recent-wrap{margin:9px 0;text-align:left}.sa-barcode-recent-wrap>b{font-size:11px}.sa-barcode-recent-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:10px}.sa-barcode-recent-row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sa-barcode-recent-row span:last-child{white-space:nowrap;font-weight:900}
 @media(max-width:420px){.sa-cd-actions{grid-template-columns:1fr}#sa-settings-window{max-height:96dvh;border-radius:14px}.sa-settings-body{padding:10px}}
 </style>
@@ -18172,12 +18184,12 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
  <button type="button" class="sa-cd-btn" style="position:absolute;top:10px;right:10px;min-height:34px" onclick="saCDCloseCustomerScreen()">✕</button>
 </div>
 <div id="sa-device-mode-overlay" aria-hidden="true"><div id="sa-device-mode-card"><h2 style="margin:0 0 6px;font-size:21px">Choose Device Mode</h2><p style="margin:0;color:#cbd5e1;font-size:12px">Select how this secondary mobile should work.</p><button class="sa-device-mode-choice" type="button" onclick="saCDSetSecondaryMode('display')">🖥️ Customer Display Only <small style="display:block;margin-top:4px;font-weight:500;opacity:.8">Show bill amount and payment QR</small></button><button class="sa-device-mode-choice" type="button" onclick="saCDSetSecondaryMode('scanner')">▦ Barcode Scanner Only <small style="display:block;margin-top:4px;font-weight:500;opacity:.8">Scan items and send them to POS Billing</small></button><button class="sa-device-mode-choice" type="button" onclick="saCDSetSecondaryMode('both')">🔀 Both — Customer Display + Scanner <small style="display:block;margin-top:4px;font-weight:500;opacity:.8">Show customer bill and scan items on this phone</small></button><button class="sa-device-mode-choice" type="button" style="text-align:center;background:transparent" onclick="saCDHideModePicker()">Cancel</button></div></div>
-<div id="sa-barcode-scan-overlay" aria-hidden="true"><div id="sa-barcode-scan-card"><b style="font-size:17px">▦ Barcode Scanner</b><p id="sa-barcode-scan-status" style="font-size:12px;color:#cbd5e1;margin:7px 0">Point the rear camera at a product barcode.</p><video id="sa-barcode-video" playsinline muted></video><div class="sa-barcode-tools"><button id="sa-barcode-torch-btn" class="sa-cd-btn" type="button" onclick="saCDToggleBarcodeTorch()">🔦 Flashlight OFF</button><span id="sa-barcode-scan-count">0 scans • 0 qty</span></div><div id="sa-barcode-last-result" class="sa-barcode-result" aria-live="polite"><b>Ready to scan</b><small>Scanned item details will appear here.</small></div><div class="sa-barcode-recent-wrap"><b>Recent scans</b><div id="sa-barcode-recent-list"><small>No scanned items yet.</small></div></div><div class="sa-cd-actions"><button class="sa-cd-btn" type="button" onclick="saCDStopBarcodeScan()">Stop Scanner</button><button class="sa-cd-btn" type="button" onclick="saCDShowModePicker()">Change Mode</button></div></div></div>
+<div id="sa-barcode-scan-overlay" aria-hidden="true"><div id="sa-barcode-scan-card"><b style="font-size:17px">▦ Barcode Scanner</b><p id="sa-barcode-scan-status" style="font-size:12px;color:#cbd5e1;margin:7px 0">Point the rear camera at a product barcode.</p><video id="sa-barcode-video" playsinline muted></video><div class="sa-barcode-tools"><button id="sa-barcode-torch-btn" class="sa-cd-btn" type="button" onclick="saCDToggleBarcodeTorch()">🔦 Flashlight OFF</button><span id="sa-barcode-scan-count">0 scans • 0 qty</span></div><div class="sa-secondary-live-panel"><div class="sa-secondary-live-heading">LIVE BILL ITEMS</div><div id="sa-secondary-live-items" class="sa-secondary-live-items"><small>Waiting for live bill items…</small></div><div class="sa-secondary-live-footer"><div><small>LIVE TOTAL</small><strong id="sa-secondary-live-total">₹ 0.00</strong><div id="sa-secondary-live-shop">SATRUGHAN ANNAPURNA POS</div></div><div id="sa-secondary-live-qr" aria-label="Live payment QR"><small>Payment QR</small></div></div></div><div id="sa-barcode-last-result" class="sa-barcode-result" aria-live="polite"><b>Ready to scan</b><small>Scanned item details will appear here.</small></div><div class="sa-barcode-recent-wrap"><b>Recent scans</b><div id="sa-barcode-recent-list"><small>No scanned items yet.</small></div></div><div class="sa-cd-actions"><button class="sa-cd-btn" type="button" onclick="saCDStopBarcodeScan()">Stop Scanner</button><button class="sa-cd-btn" type="button" onclick="saCDShowModePicker()">Change Mode</button></div></div></div>
 <script id="sa-customer-display-addon-script">
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- let pc=null,channel=null,scanStream=null,scanTimer=0,scanCallback=null,scanFacing='environment',lastSent='',lastCustomerData=null,role='',secondaryRecoveryTimer=0,secondaryMode='',barcodeStream=null,barcodeTimer=0,lastBarcode='',lastBarcodeAt=0,barcodeDetector=null,barcodeTorchOn=false,barcodeRecent=[],barcodeScanTotal=0,barcodeQtyTotal=0,barcodeResultTimer=0,barcodeAudioContext=null;
+ let pc=null,channel=null,scanStream=null,scanTimer=0,scanCallback=null,scanFacing='environment',lastSent='',lastCustomerData=null,role='',secondaryRecoveryTimer=0,secondaryMode='',barcodeStream=null,barcodeTimer=0,lastBarcode='',lastBarcodeAt=0,barcodeDetector=null,barcodeTorchOn=false,barcodeRecent=[],barcodeScanTotal=0,barcodeQtyTotal=0,barcodeResultTimer=0,barcodeAudioContext=null,secondaryLiveItemsSnapshot=null;
  const status=t=>{const e=$('sa-cd-status');if(e)e.textContent=t};
  window.updateDeviceSettingsStatus=function(){
   const el=$('sa-default-printer-status');if(!el)return;
@@ -18247,7 +18259,7 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
    if(role==='main')sendCurrentBill(true);
    else if(role==='customer'){if(secondaryMode)applySecondaryMode();else window.saCDShowModePicker();if(lastCustomerData&&secondaryMode!=='scanner')renderCustomer(lastCustomerData);}
   };
-  channel.onmessage=e=>{try{const data=JSON.parse(e.data);if(!data)return;if(data.type==='invoice'&&role==='customer'){lastCustomerData=data;if(secondaryMode==='display'||secondaryMode==='both')renderCustomer(data);}else if(data.type==='barcode'&&role==='main'){let ok=false,reason='',product=null;try{if(!$('billing-overlay')?.classList.contains('open'))reason='Open POS Billing on the main tablet first.';else if(typeof processBillingBarcodeScan!=='function')reason='POS barcode handler is unavailable.';else{const matches=typeof findBillingItemsByExactBarcode==='function'?findBillingItemsByExactBarcode(data.code):[];if(matches.length>1){secondaryBarcodePendingChannel=channel;processBillingBarcodeScan(data.code,{onSelect:item=>{const row=Array.isArray(billingCart)?billingCart.find(x=>Number(x.id)===Number(item.id)):null;const qty=Math.max(1,Number(row?.qty)||1),rate=typeof effectiveBillingRate==='function'?Number(effectiveBillingRate(row||item))||Number(item.rate)||0:Number(item.rate)||0;secondaryBarcodePendingChannel=null;try{channel?.send(JSON.stringify({type:'barcode-result',ok:true,code:String(data.code||''),message:'Product selected and added.',product:{name:item.name,code:item.code||data.code,mrp:Number(item.mrp)||0,rate,qty,amount:rate*qty}}));}catch(_){}}});ok=false;reason='Multiple products found. Select the correct product on the main POS.';}else{ok=!!processBillingBarcodeScan(data.code);const found=matches[0];if(ok&&found){const row=Array.isArray(billingCart)?billingCart.find(x=>Number(x.id)===Number(found.id)):null;const qty=Math.max(1,Number(row?.qty)||1),rate=typeof effectiveBillingRate==='function'?Number(effectiveBillingRate(row||found))||Number(found.rate)||0:Number(found.rate)||0;product={name:String(found.name||'Item'),code:String(found.code||found.barcode||data.code||''),mrp:Number(found.mrp)||0,rate,qty,amount:rate*qty};}if(!ok&&!reason)reason='Barcode not found in the item database.';}}}catch(err){reason=err.message||'Barcode could not be processed.';}try{channel?.send(JSON.stringify({type:'barcode-result',ok,selectionRequired:!!secondaryBarcodePendingChannel&&!ok,code:String(data.code||''),message:ok?'Item added to POS Billing.':reason,product}));}catch(err){}}else if(data.type==='barcode-result'&&role==='customer'){showSecondaryBarcodeResult(data); }}catch(err){}};
+  channel.onmessage=e=>{try{const data=JSON.parse(e.data);if(!data)return;if(data.type==='invoice'&&role==='customer'){lastCustomerData=data;renderSecondaryLiveInvoice(data);if(secondaryMode==='display'||secondaryMode==='both')renderCustomer(data);}else if(data.type==='barcode'&&role==='main'){let ok=false,reason='',product=null;try{if(!$('billing-overlay')?.classList.contains('open'))reason='Open POS Billing on the main tablet first.';else if(typeof processBillingBarcodeScan!=='function')reason='POS barcode handler is unavailable.';else{const matches=typeof findBillingItemsByExactBarcode==='function'?findBillingItemsByExactBarcode(data.code):[];if(matches.length>1){secondaryBarcodePendingChannel=channel;processBillingBarcodeScan(data.code,{onSelect:item=>{const row=Array.isArray(billingCart)?billingCart.find(x=>Number(x.id)===Number(item.id)):null;const qty=Math.max(1,Number(row?.qty)||1),rate=typeof effectiveBillingRate==='function'?Number(effectiveBillingRate(row||item))||Number(item.rate)||0:Number(item.rate)||0;secondaryBarcodePendingChannel=null;try{channel?.send(JSON.stringify({type:'barcode-result',ok:true,code:String(data.code||''),message:'Product selected and added.',product:{name:item.name,code:item.code||data.code,mrp:Number(item.mrp)||0,rate,qty,amount:rate*qty}}));}catch(_){}}});ok=false;reason='Multiple products found. Select the correct product on the main POS.';}else{ok=!!processBillingBarcodeScan(data.code);const found=matches[0];if(ok&&found){const row=Array.isArray(billingCart)?billingCart.find(x=>Number(x.id)===Number(found.id)):null;const qty=Math.max(1,Number(row?.qty)||1),rate=typeof effectiveBillingRate==='function'?Number(effectiveBillingRate(row||found))||Number(found.rate)||0:Number(found.rate)||0;product={name:String(found.name||'Item'),code:String(found.code||found.barcode||data.code||''),mrp:Number(found.mrp)||0,rate,qty,amount:rate*qty};}if(!ok&&!reason)reason='Barcode not found in the item database.';}}}catch(err){reason=err.message||'Barcode could not be processed.';}try{channel?.send(JSON.stringify({type:'barcode-result',ok,selectionRequired:!!secondaryBarcodePendingChannel&&!ok,code:String(data.code||''),message:ok?'Item added to POS Billing.':reason,product}));}catch(err){}}else if(data.type==='barcode-result'&&role==='customer'){showSecondaryBarcodeResult(data); }}catch(err){}};
   channel.onclose=()=>{
    status('🟠 Customer display data link interrupted • Checking local connection recovery…');
    if(role==='customer'&&lastCustomerData){const el=$('sa-customer-link-state');if(el)el.textContent='Connection interrupted • Waiting for recovery…';}
@@ -18358,16 +18370,43 @@ body.dark #my-finance-overlay #mf-main[data-page="dashboard"] .mf-stat-pending-b
     if(typeof getInvoiceShopName==='function')shop=String(getInvoiceShopName('calculator')||shop).trim()||shop;
    }catch(e){qr=null;}
   }
-  return {type:'invoice',source:mode,amount,qrPayload:qr,shopName:shop,updatedAt:Date.now()};
+  let items=[];
+  if(mode==='billing'&&Array.isArray(billingCart)){
+   items=billingCart.map(x=>{
+    const qty=Math.max(0,Number(x.qty)||0);
+    const rate=typeof getBillingPaymentSaleRate==='function'?Number(getBillingPaymentSaleRate(x))||0:Number(x.rate)||0;
+    return {id:String(x.id??''),name:String(x.name||'Item'),qty,rate,amount:rate*qty};
+   });
+  }
+  return {type:'invoice',source:mode,amount,qrPayload:qr,shopName:shop,items,updatedAt:Date.now()};
  }
  function sendCurrentBill(force){
   if(role!=='main'||!channel||channel.readyState!=='open')return;
   try{const data=currentInvoice(),raw=JSON.stringify(data);if(force||raw!==lastSent){channel.send(raw);lastSent=raw;}}
   catch(e){status('🔴 Could not send bill data: '+(e.message||e));}
  }
+ function renderSecondaryLiveInvoice(data){
+  if(!data||data.type!=='invoice')return;
+  const total=$('sa-secondary-live-total'),shop=$('sa-secondary-live-shop'),list=$('sa-secondary-live-items');
+  if(total)total.textContent='₹ '+(Number(data.amount)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(shop)shop.textContent=String(data.shopName||'SATRUGHAN ANNAPURNA POS').slice(0,70);
+  if(list){
+   const items=Array.isArray(data.items)?data.items:[],previous=secondaryLiveItemsSnapshot;
+   const next={};
+   list.innerHTML=items.length?items.map(x=>{
+    const id=String(x.id??x.name??''),qty=Number(x.qty)||0,prior=previous&&previous[id];
+    const change=previous?(prior?(prior.qty!==qty?' qty-up':''):' item-new'):'';
+    next[id]={qty};
+    return '<div class="sa-secondary-live-row'+change+'"><span>'+escapeBarcodeText(x.name||'Item')+'<small>₹'+(Number(x.rate)||0).toFixed(2)+' each</small></span><b>×'+qty+'<small>₹'+(Number(x.amount)||0).toFixed(2)+'</small></b></div>';
+   }).join(''):'<small>No items in the current bill.</small>';
+   secondaryLiveItemsSnapshot=next;
+  }
+  const qr=$('sa-secondary-live-qr');
+  if(qr){if(data.qrPayload)renderQR('sa-secondary-live-qr',data.qrPayload,112);else qr.innerHTML='<small>Payment QR unavailable</small>';}
+ }
  function renderCustomer(data){
   if(!data||data.type!=='invoice')return;
-  lastCustomerData=data;if(role==='customer'&&secondaryMode!=='display'&&secondaryMode!=='both')return;
+  lastCustomerData=data;renderSecondaryLiveInvoice(data);if(role==='customer'&&secondaryMode!=='display'&&secondaryMode!=='both')return;
   const shop=$('sa-customer-shop'),amountEl=$('sa-customer-amount'),noteEl=$('sa-customer-pay-note'),stateEl=$('sa-customer-link-state'),qrEl=$('sa-customer-qr'),screen=$('sa-customer-screen');
   if(shop)shop.textContent=String(data.shopName||'SATRUGHAN ANNAPURNA POS').slice(0,70);
   if(amountEl)amountEl.textContent='₹ '+(Number(data.amount)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
