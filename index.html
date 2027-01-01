@@ -6960,6 +6960,25 @@ function getItemDB(){
   try{const raw=localStorage.getItem(ITEM_DB_KEY);if(raw!==null){const x=JSON.parse(raw);if(Array.isArray(x))return x.map(item=>{const entries=normalizeItemBarcodeEntries(item);return {...item,barcodes:entries};});}}catch(e){}
   const seeded=XLS_ITEM_DATA.map(x=>({...x,barcodes:normalizeItemBarcodeEntries(x)}));localStorage.setItem(ITEM_DB_KEY,JSON.stringify(seeded));return seeded;
 }
+// Strict Item Database name uniqueness: ignore case and repeated/outer whitespace.
+// Exclude the current record during edits; never modify existing records here.
+function normalizeItemNameForDuplicateCheck(name){
+  return String(name??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+}
+function findDuplicateItemName(db,name,excludeId=null){
+  const key=normalizeItemNameForDuplicateCheck(name);
+  if(!key)return null;
+  return (Array.isArray(db)?db:[]).find(item=>
+    String(item.id)!==String(excludeId??'') &&
+    normalizeItemNameForDuplicateCheck(item.name)===key
+  )||null;
+}
+function blockDuplicateItemName(db,name,excludeId=null){
+  const existing=findDuplicateItemName(db,name,excludeId);
+  if(!existing)return false;
+  alert('Duplicate Product Name!\n\n"'+String(name).trim()+'" already exists in Item Database.\n\nExisting Product: '+String(existing.name||'')+'\nMRP: ₹'+(Number(existing.mrp)||0).toFixed(2)+'\nSale Rate: ₹'+(Number(existing.rate)||0).toFixed(2)+'\n\nPlease use the existing product and link the barcode, or enter a different Product Name.');
+  return true;
+}
 const ITEM_BARCODE_MIGRATION_SAFETY_KEY='upi-item-barcode-migration-safety-v1';
 function saveItemDB(db){
   const clean=(Array.isArray(db)?db:[]).map(item=>({...item,barcodes:normalizeItemBarcodeEntries(item)}));
@@ -7114,6 +7133,7 @@ async function saveDBItem(){
   const name=document.getElementById("db-name").value.trim();
   if(!name){alert("Enter item name");return;}
   const db=getItemDB(), id=document.getElementById("db-edit-id").value;
+  if(blockDuplicateItemName(db,name,id||null)){document.getElementById("db-name")?.focus();return;}
   const newId=id?Number(id):Date.now();
   let enteredCode=document.getElementById("db-code").value.trim();
   const current=db.find(x=>String(x.id)===String(id));
@@ -8923,8 +8943,23 @@ async function saveBillingNewItemModal(){
   if(rate<=0){alert('Please enter Sale Rate.');document.getElementById('billing-new-item-rate')?.focus();return;}
   if(!['Y','N'].includes(inclusiveRaw)){alert('Tax Inclusive must be Y or N.');document.getElementById('billing-new-item-inclusive')?.focus();return;}
   const db=getItemDB();
-  const existing=db.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
-  if(existing){closeBillingNewItemModal();addDBItemToBilling(existing.id);return;}
+  const existing=findDuplicateItemName(db,name);
+  if(existing){
+    const shouldLink=!!enteredCode&&confirm('Duplicate Product Name!\n\n"'+name+'" already exists in Item Database.\n\nExisting Product: '+String(existing.name||'')+'\nMRP: ₹'+(Number(existing.mrp)||0).toFixed(2)+'\nSale Rate: ₹'+(Number(existing.rate)||0).toFixed(2)+'\n\nOK = Link this scanned barcode to the existing product.\nCancel = Keep this form open and change the Product Name.');
+    if(shouldLink){
+      try{
+        const linked=await addBarcodeToItem(existing.id,enteredCode,'scanner');
+        if(!linked&&!itemHasBarcode(getItemDB().find(x=>String(x.id)===String(existing.id))||{},enteredCode))return;
+        closeBillingNewItemModal();
+        addDBItemToBilling(existing.id);
+        renderItemDatabase?.();
+        if(input){input.value='';renderBillingSearch();}
+      }catch(err){alert('Barcode was not linked: '+(err?.message||err));}
+    }else{
+      document.getElementById('billing-new-item-product-name')?.focus();
+    }
+    return;
+  }
   const newId=Date.now();
   if(!enteredCode&&getAutoBarcodeSetting())enteredCode=generateBarcodeFromName(name,newId,db);
   const item={id:newId,code:enteredCode,name,mrp,rate,purchase,tax,taxInclusive:inclusiveRaw,barcodes:[]};
@@ -9007,6 +9042,7 @@ async function savePOSItemEdit(){
   const db=getItemDB();
   const index=db.findIndex(x=>String(x.id)===String(id));
   if(index<0){alert('This product is no longer available in Item Database.');closePOSItemEdit();return;}
+  if(blockDuplicateItemName(db,name,id)){document.getElementById('pos-item-edit-name')?.focus();return;}
   const code=document.getElementById('pos-item-edit-code')?.value.trim()||'';
   const item={...db[index],id:db[index].id,code,name,
     mrp:Number(document.getElementById('pos-item-edit-mrp')?.value)||0,
@@ -9091,10 +9127,20 @@ function updateBillingCartField(i,key,val){
   // RATE always means the product/base sale rate, regardless of payment mode.
   // Credit Card/MDR charges are calculated separately for the final bill total.
   if(key==="name"){
+    // Reject a rename that would create a duplicate Item Database product name.
+    const db=getItemDB();
+    const d=db.find(x=>Number(x.id)===Number(billingCart[i].id));
+    const nextName=String(val??"");
+    const duplicate=findDuplicateItemName(db,nextName,billingCart[i].id);
+    if(duplicate){
+      alert('Duplicate Product Name!\n\n"'+nextName.trim()+'" already exists in Item Database. Please use a different name.');
+      const field=document.querySelectorAll('.cart-name-edit')[i];
+      if(field)field.value=billingCart[i].name;
+      return;
+    }
     // Do not rebuild the POS row while typing; rebuilding would steal focus/caret.
-    billingCart[i].name=String(val??"");
+    billingCart[i].name=nextName;
     // Keep the product master synchronized with billing edits too.
-    const db=getItemDB(); const d=db.find(x=>Number(x.id)===Number(billingCart[i].id));
     if(d){d.name=String(billingCart[i].name);saveItemDB(db);}
     saveBillingCart();
     // Keep an already-open POS preview synchronized with the edited name.
@@ -19041,7 +19087,7 @@ body.dark .sa-bulk-confirm{color:#f8fafc}body.dark .sa-bulk-confirm th{backgroun
  function editCell(e){const el=e.currentTarget,i=Number(el.dataset.row),k=el.dataset.field;draft[i][k]=k==='taxInclusive'?el.value:(k==='mrp'||k==='rate'||k==='purchase'||k==='tax')?(el.value===''?'':Number(el.value)):el.value;const td=el.closest('td');td.classList.toggle('sa-bulk-changed',!same(original[i][k],draft[i][k]));td.classList.toggle('sa-bulk-invalid',(k==='mrp'||k==='rate'||k==='purchase'||k==='tax')&&el.value!==''&&(!Number.isFinite(Number(el.value))||Number(el.value)<0));const info=getPanel().querySelector('.sa-bulk-info');if(info)info.textContent='Total Items: '+draft.length+' | Changed Fields: '+changedCount()+' | Green = Updated';const review=getPanel().querySelector('.sa-bulk-action.primary');if(review)review.textContent='Review Changes ('+changedCount()+')';}
  function undo(){draft=original.map(x=>({...x}));stage='grid';render();}
  function review(){if(!changedCount()){alert('No item changes found.');return;}const errs=validate();if(errs.length){alert(errs.slice(0,8).join('\n'));return;}stage='review';render();}
- function validate(){const errors=[];draft.forEach((x,i)=>{const c=String(x.code||'').trim().toUpperCase();if(c&&!same(original[i].code,x.code)){const duplicate=draft.find((other,j)=>j!==i&&String(other.code||'').trim().toUpperCase()===c);if(duplicate)errors.push('Duplicate barcode: '+c+' ('+x.name+')');}for(const k of ['mrp','rate','purchase','tax'])if(x[k]!==''&&(!Number.isFinite(Number(x[k]))||Number(x[k])<0))errors.push((x.name||'Item '+(i+1))+': invalid '+k);if(!String(x.name||'').trim())errors.push('Item '+(i+1)+': item name is required.');if(!['Y','N'].includes(String(x.taxInclusive||'N').toUpperCase()))errors.push((x.name||'Item '+(i+1))+': Tax Inclusive must be Y or N.');});return errors;}
+ function validate(){const errors=[];draft.forEach((x,i)=>{const c=String(x.code||'').trim().toUpperCase();if(c&&!same(original[i].code,x.code)){const duplicate=draft.find((other,j)=>j!==i&&String(other.code||'').trim().toUpperCase()===c);if(duplicate)errors.push('Duplicate barcode: '+c+' ('+x.name+')');}if(!String(x.name||'').trim())errors.push('Item '+(i+1)+': item name is required.');else if(!same(original[i].name,x.name)){const duplicate=findDuplicateItemName(draft,x.name,x.id);if(duplicate)errors.push('Duplicate product name: '+x.name+' (already used by '+duplicate.name+')');}for(const k of ['mrp','rate','purchase','tax'])if(x[k]!==''&&(!Number.isFinite(Number(x[k]))||Number(x[k])<0))errors.push((x.name||'Item '+(i+1))+': invalid '+k);if(!['Y','N'].includes(String(x.taxInclusive||'N').toUpperCase()))errors.push((x.name||'Item '+(i+1))+': Tax Inclusive must be Y or N.');});return [...new Set(errors)];}
  function renderReview(panel){const rows=[];draft.forEach((x,i)=>{const dif=changedFields(original[i],x);if(!dif.length)return;rows.push('<tr class="sa-bulk-item-head"><td colspan="4">'+esc(x.name||original[i].name)+' &nbsp; • &nbsp; Barcode: '+esc(x.code||'—')+'</td></tr>');dif.forEach(([k,label])=>rows.push('<tr><td>'+label+'</td><td class="sa-bulk-old">'+esc(original[i][k]??'—')+'</td><td class="sa-bulk-new">'+esc(x[k]??'—')+'</td><td><b style="color:#16a34a">UPDATE</b></td></tr>'));});
   panel.innerHTML='<div class="sa-bulk-toolbar"><button type="button" onclick="saBulkReturnGrid()">← Back to Edit</button><span class="sa-bulk-info">Confirmation: '+draft.filter((x,i)=>changedFields(original[i],x).length).length+' Items / '+changedCount()+' Fields</span><button type="button" class="sa-bulk-action save" onclick="saBulkConfirmSave()">✓ Confirm & Save</button></div><div class="sa-bulk-info">Only the changed item details shown below will be updated. Old Value = Grey, New / Update Value = Green.</div><div class="sa-bulk-confirm-wrap"><table class="sa-bulk-confirm"><thead><tr><th>Field</th><th>Old Value</th><th>New Value (Update)</th><th>Status</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
  }
